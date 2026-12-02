@@ -967,6 +967,14 @@ vérification de propriété **dans le service**, avec l'exception métier « ac
 séance 4, et vérifiez qu'elle sort bien en `403`. Faites de même pour la modification d'un item
 et pour l'annulation d'une réservation, autorisée à l'emprunteur et au propriétaire de l'item.
 
+
+L'étape 4 vérifiait qu'on est connecté (401). L'étape 5 vérifie qu'on a le droit d'agir sur cette ressource-là (403).
+
+- services/item.py : une méthode _get_owned_or_403 renvoie 404 si l'item n'existe pas, puis lève AccesRefuse si l'utilisateur n'en est pas le propriétaire. update, replace et delete l'utilisent et prennent un paramètre current_user_id.
+- routers/items.py : PUT, PATCH et DELETE transmettent current_user.id au service.
+- services/reservation.py : cancel accepte l'emprunteur ou le propriétaire de l'item, et refuse tout autre utilisateur.
+- routers/reservations.py : patch_reservation récupère current_user et le transmet à cancel.
+
 ---
 
 ## Étape 6 — Les tests
