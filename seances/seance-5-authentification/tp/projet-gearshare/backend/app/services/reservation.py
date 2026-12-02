@@ -1,7 +1,7 @@
 # app/services/reservation.py
 from sqlalchemy.orm import Session
 
-from app.core.exceptions import ConflitReservation, RessourceIntrouvable
+from app.core.exceptions import AccesRefuse, ConflitReservation, RessourceIntrouvable
 from app.models.reservation import Reservation
 from app.repositories.item import ItemRepository
 from app.repositories.reservation import ReservationRepository
@@ -30,12 +30,14 @@ class ReservationService:
             raise RessourceIntrouvable(f"Item {data.item_id} introuvable")
         if self.users.get(borrower_id) is None:
             raise RessourceIntrouvable(f"Utilisateur {borrower_id} introuvable")
+        if item.owner_id == borrower_id:
+            raise AccesRefuse("Vous ne pouvez pas réserver votre propre matériel")
         if not item.disponible:
             raise ConflitReservation("Ce matériel n'est pas disponible")
         if self.repo.find_chevauchements(data.item_id, data.date_debut, data.date_fin):
             raise ConflitReservation("Ce créneau est déjà réservé")
         return self.repo.add(
-            Reservation(**data.model_dump(), statut="active")
+            Reservation(**data.model_dump(), borrower_id=borrower_id, statut="active")
         )
 
     def cancel(self, reservation_id: int) -> Reservation:
