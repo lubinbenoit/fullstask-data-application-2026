@@ -7,9 +7,10 @@
 <p><a href="/items">← Retour à la liste</a></p>
 
 <h1>{{ item.titre }}</h1>
-<p>{{ item.description }}</p>
+{% if item.description %}<p>{{ item.description }}</p>{% endif %}
 <p>Tarif : {{ item.tarif_jour }} € / jour</p>
 <p>Statut : {{ "Disponible" if item.disponible else "Indisponible" }}</p>
+<p>Proposé par {{ item.owner.display_name }}</p>
 
 
 {% if message %}
@@ -17,7 +18,9 @@
 {% endif %}
 
 <h2>Réservations</h2>
-{% if reservations %}
+{% if reservations is none %}
+  <p><a href="/connexion?suivant=/items/{{ item.id }}">Connectez-vous</a> pour voir les réservations.</p>
+{% elif reservations %}
   <table>
     <thead>
       <tr><th>Du</th><th>Au</th><th>Statut</th><th></th></tr>
