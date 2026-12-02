@@ -38,7 +38,7 @@ def update_item(
     current_user: CurrentUser,
     item_id: int = Path(ge=1),
 ):
-    return ItemService(db).replace(item_id, payload)
+    return ItemService(db).replace(item_id, payload, current_user_id=current_user.id)
 
 
 @router.patch("/{item_id}", response_model=ItemRead)
@@ -48,7 +48,7 @@ def patch_item(
     current_user: CurrentUser,
     item_id: int = Path(ge=1),
 ):
-    return ItemService(db).update(item_id, payload)
+    return ItemService(db).update(item_id, payload, current_user_id=current_user.id)
 
 
 @router.delete("/{item_id}", status_code=204, response_class=Response)
@@ -57,5 +57,5 @@ def delete_item(
     current_user: CurrentUser,
     item_id: int = Path(ge=1),
 ):
-    ItemService(db).delete(item_id)
+    ItemService(db).delete(item_id, current_user_id=current_user.id)
     return Response(status_code=204)

@@ -34,7 +34,7 @@ def get_reservation(db: DbSession, reservation_id: int = Path(ge=1)):
 
 
 @router.patch("/{reservation_id}", response_model=ReservationRead)
-def patch_reservation(payload: ReservationUpdate, db: DbSession,
+def patch_reservation(payload: ReservationUpdate, db: DbSession, current_user: CurrentUser,
                       reservation_id: int = Path(ge=1)):
     # le schéma n'autorise que "annulee" : toute autre valeur donne un 422
-    return ReservationService(db).cancel(reservation_id)
+    return ReservationService(db).cancel(reservation_id, current_user_id=current_user.id)
