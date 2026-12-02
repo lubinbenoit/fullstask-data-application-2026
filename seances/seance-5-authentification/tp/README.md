@@ -1004,6 +1004,20 @@ Puis, dans `tests/conftest.py`, ajoutez :
 - un test du service, sans HTTP, qui vérifie que la suppression de l'item d'un autre lève
   l'exception « accès refusé ».
 
+
+Les fichiers de tests :
+
+Fichier	| Contenu
+|---|---|
+test_autorisations.py |	La matrice, ligne par ligne : anonyme (401), propriétaire, autre utilisateur (403), y compris vos règles ajoutées (réserver son propre item, annulation par un tiers, 409 sur un item réservé)
+test_auth.py | Inscription, login, le test paramétré « mauvais mot de passe / email inexistant » avec le même 401 et le même corps, et les jetons invalides (malformé, expiré, mauvaise signature, utilisateur disparu)
+test_services.py | Les règles testées directement dans les services, sans HTTP (AccesRefuse, ConflitReservation)
+test_items.py, test_reservations.py	| Les anciens tests fonctionnels, portés sur la base de test
+
+```ps
+========================================== 95 passed, 2 warnings in 3.66s ==========================================
+```
+
 ```bash
 docker compose run --rm backend pytest -v
 ```
@@ -1011,6 +1025,8 @@ docker compose run --rm backend pytest -v
 **Une expérience pour juger vos tests** : retirez temporairement `CurrentUser` de la route
 `DELETE /items/{id}`, et relancez la suite. Combien de tests échouent ? S'il n'y en a aucun, votre
 suite ne protège pas cette route : complétez-la. Remettez ensuite la protection.
+
+4 tests échouent, donc la suite protège bien cette route
 
 ---
 
