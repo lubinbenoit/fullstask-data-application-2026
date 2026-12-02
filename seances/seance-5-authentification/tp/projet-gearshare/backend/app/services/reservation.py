@@ -40,8 +40,11 @@ class ReservationService:
             Reservation(**data.model_dump(), borrower_id=borrower_id, statut="active")
         )
 
-    def cancel(self, reservation_id: int) -> Reservation:
+    def cancel(self, reservation_id: int, *, current_user_id: int) -> Reservation:
         reservation = self.get_or_404(reservation_id)
+        # Annulation autorisée à l'emprunteur et au propriétaire du matériel
+        if current_user_id not in (reservation.borrower_id, reservation.item.owner_id):
+            raise AccesRefuse("Vous ne pouvez pas annuler cette réservation")
         if reservation.statut != "active":
             raise ConflitReservation("Seule une réservation active peut être annulée")
         reservation.statut = "annulee"
