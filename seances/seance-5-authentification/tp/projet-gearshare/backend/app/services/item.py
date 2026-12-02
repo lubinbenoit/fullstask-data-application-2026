@@ -1,7 +1,7 @@
 # app/services/item.py
 from sqlalchemy.orm import Session
 
-from app.core.exceptions import AccesRefuse, RessourceIntrouvable
+from app.core.exceptions import AccesRefuse, ConflitReservation, RessourceIntrouvable
 from app.models.item import Item
 from app.repositories.item import ItemRepository
 from app.schemas.item import ItemCreate, ItemUpdate
@@ -38,7 +38,13 @@ class ItemService:
         return item
 
     def delete(self, item_id: int, *, current_user_id: int) -> None:
-        self.repo.delete(self._get_owned_or_403(item_id, current_user_id))
+        item = self._get_owned_or_403(item_id, current_user_id)
+        # Les réservations (même annulées) font partie de l'historique : on ne les efface pas.
+        if item.reservations:
+            raise ConflitReservation(
+                "Ce matériel a des réservations : passez-le en indisponible plutôt que de le supprimer"
+            )
+        self.repo.delete(item)
 
     def replace(self, item_id: int, data: ItemCreate, *, current_user_id: int) -> Item:
         item = self._get_owned_or_403(item_id, current_user_id)
