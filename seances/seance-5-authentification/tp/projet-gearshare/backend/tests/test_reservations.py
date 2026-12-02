@@ -1,102 +1,99 @@
-from typing import Any
-
+# tests/test_reservations.py
+"""Comportement fonctionnel des réservations (droits d'accès : test_autorisations.py)."""
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session
+
+from app.models import Item
+
+
+def _creneau(item_id: int, debut: str = "2027-09-01", fin: str = "2027-09-05") -> dict:
+    return {"item_id": item_id, "date_debut": debut, "date_fin": fin}
 
 
 # ---------- CRÉATION ----------
 
 def test_creer_reservation_renvoie_201_et_statut_active(
-    client: TestClient, item_velo: dict[str, Any]
+    client_bob: TestClient, item_velo: Item
 ) -> None:
-    response = client.post("/reservations", json={
-        "item_id": item_velo["id"],
-        "date_debut": "2026-09-01",
-        "date_fin": "2026-09-05",
-    })
+    response = client_bob.post("/reservations", json=_creneau(item_velo.id))
 
     assert response.status_code == 201
     corps = response.json()
-    assert corps["id"] == 1
     assert corps["statut"] == "active"
-    # Then : relisible par GET
-    assert client.get("/reservations/1").json() == corps
+    assert client_bob.get(f"/reservations/{corps['id']}").json() == corps
 
 
 def test_creer_reservation_dates_inversees_renvoie_422(
-    client: TestClient, item_velo: dict[str, Any]
+    client_bob: TestClient, item_velo: Item
 ) -> None:
-    response = client.post("/reservations", json={
-        "item_id": item_velo["id"],
-        "date_debut": "2026-09-05",
-        "date_fin": "2026-09-01",
-    })
+    response = client_bob.post("/reservations", json=_creneau(item_velo.id, "2027-09-05", "2027-09-01"))
 
     assert response.status_code == 422
 
 
 @pytest.mark.parametrize("item_id", [0, -1])
-def test_creer_reservation_item_id_invalide_renvoie_422(
-    client: TestClient, item_id: int
-) -> None:
-    response = client.post("/reservations", json={
-        "item_id": item_id, "date_debut": "2026-09-01", "date_fin": "2026-09-05",
-    })
+def test_creer_reservation_item_id_invalide_renvoie_422(client_bob: TestClient, item_id: int) -> None:
+    assert client_bob.post("/reservations", json=_creneau(item_id)).status_code == 422
 
-    assert response.status_code == 422
+
+def test_creer_reservation_item_absent_renvoie_404(client_bob: TestClient) -> None:
+    assert client_bob.post("/reservations", json=_creneau(999999)).status_code == 404
+
+
+def test_creer_reservation_item_indisponible_renvoie_409(
+    client_bob: TestClient, db: Session, item_velo: Item
+) -> None:
+    item_velo.disponible = False
+    db.flush()
+
+    assert client_bob.post("/reservations", json=_creneau(item_velo.id)).status_code == 409
+
+
+def test_creneau_qui_chevauche_renvoie_409(
+    client_carol: TestClient, item_velo: Item, reservation_bob: dict
+) -> None:
+    response = client_carol.post("/reservations", json=_creneau(item_velo.id, "2027-09-03", "2027-09-07"))
+
+    assert response.status_code == 409
 
 
 # ---------- LISTAGE ----------
 
 def test_lister_avec_filtre_item_id(
-    client: TestClient, item_velo: dict[str, Any]
+    client_bob: TestClient, client_alice: TestClient, item_velo: Item
 ) -> None:
-    # Given : une réservation sur le vélo, une sur un autre item.
-    client.post("/items", json={"titre": "Perceuse", "tarif_jour": 4.0})
-    client.post("/reservations", json={
-        "item_id": item_velo["id"], "date_debut": "2026-09-01", "date_fin": "2026-09-05",
-    })
-    client.post("/reservations", json={
-        "item_id": 2, "date_debut": "2026-10-01", "date_fin": "2026-10-05",
-    })
+    perceuse = client_alice.post("/items", json={"titre": "Perceuse", "tarif_jour": 4.0}).json()
+    client_bob.post("/reservations", json=_creneau(item_velo.id))
+    client_bob.post("/reservations", json=_creneau(perceuse["id"], "2027-10-01", "2027-10-05"))
 
-    response = client.get("/reservations", params={"item_id": item_velo["id"]})
+    response = client_bob.get("/reservations", params={"item_id": item_velo.id})
 
-    assert [r["item_id"] for r in response.json()] == [item_velo["id"]]
+    assert [r["item_id"] for r in response.json()] == [item_velo.id]
 
 
 # ---------- ANNULATION ----------
 
-def test_annuler_renvoie_200_et_statut_annulee(
-    client: TestClient, reservation_active: dict[str, Any]
-) -> None:
-    response = client.post(f"/reservations/{reservation_active['id']}/annuler")
-
-    assert response.status_code == 200
-    assert response.json()["statut"] == "annulee"
+ANNULER = {"statut": "annulee"}
 
 
-def test_annuler_deux_fois_renvoie_409(
-    client: TestClient, reservation_active: dict[str, Any]
-) -> None:
-    # Given : la réservation a déjà été annulée.
-    client.post(f"/reservations/{reservation_active['id']}/annuler")
+def test_annuler_deux_fois_renvoie_409(client_bob: TestClient, reservation_bob: dict) -> None:
+    client_bob.patch(f"/reservations/{reservation_bob['id']}", json=ANNULER)
 
-    # When : seconde annulation.
-    response = client.post(f"/reservations/{reservation_active['id']}/annuler")
+    response = client_bob.patch(f"/reservations/{reservation_bob['id']}", json=ANNULER)
 
-    # Then : conflit, et la réservation reste annulée.
     assert response.status_code == 409
-    assert client.get(f"/reservations/{reservation_active['id']}").json()["statut"] == "annulee"
 
 
-def test_annuler_reservation_absente_renvoie_404(client: TestClient) -> None:
-    response = client.post("/reservations/999/annuler")
-
-    assert response.status_code == 404
+def test_annuler_reservation_absente_renvoie_404(client_bob: TestClient) -> None:
+    assert client_bob.patch("/reservations/999999", json=ANNULER).status_code == 404
 
 
-def test_get_reservation_absente_renvoie_404(client: TestClient) -> None:
-    response = client.get("/reservations/999")
+def test_statut_autre_que_annulee_renvoie_422(client_bob: TestClient, reservation_bob: dict) -> None:
+    response = client_bob.patch(f"/reservations/{reservation_bob['id']}", json={"statut": "terminee"})
 
-    assert response.status_code == 404
+    assert response.status_code == 422
+
+
+def test_get_reservation_absente_renvoie_404(client_bob: TestClient) -> None:
+    assert client_bob.get("/reservations/999999").status_code == 404
