@@ -139,3 +139,11 @@ def reservation_bob_en_cours(db: Session, item_velo: Item, bob: User) -> Reserva
     db.add(reservation)
     db.flush()
     return reservation
+
+
+@pytest.fixture
+def pret_bob_termine(db: Session, reservation_bob_en_cours: Reservation) -> Reservation:
+    """Le prêt du vélo d'Alice à Bob, clôturé : Bob peut le noter."""
+    reservation_bob_en_cours.statut = "terminee"
+    db.flush()
+    return reservation_bob_en_cours

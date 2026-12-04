@@ -2,7 +2,9 @@
 from fastapi import APIRouter, Depends, Path, Query
 
 from app.api.deps import CurrentUser, DbSession, get_current_user
+from app.schemas.avis import AvisCreate, AvisRead
 from app.schemas.reservation import ReservationCreate, ReservationRead, ReservationUpdate
+from app.services.avis import AvisService
 from app.services.reservation import ReservationService
 
 
@@ -44,3 +46,9 @@ def patch_reservation(payload: ReservationUpdate, db: DbSession, current_user: C
 def cloturer_reservation(db: DbSession, current_user: CurrentUser,
                          reservation_id: int = Path(ge=1)):
     return ReservationService(db).cloturer(reservation_id, current_user_id=current_user.id)
+
+
+@router.post("/{reservation_id}/avis", response_model=AvisRead, status_code=201)
+def creer_avis(payload: AvisCreate, db: DbSession, current_user: CurrentUser,
+               reservation_id: int = Path(ge=1)):
+    return AvisService(db).creer(reservation_id, payload, current_user_id=current_user.id)
