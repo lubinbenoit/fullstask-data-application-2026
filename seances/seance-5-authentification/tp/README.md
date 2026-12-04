@@ -1072,6 +1072,15 @@ docker compose exec db psql -U gearshare -d gearshare -c "SELECT id, titre, owne
 Si les deux items appartiennent à la même personne, le jeton est partagé entre les utilisateurs
 quelque part dans votre frontend.
 
+- Client d'API (api_client.py) : ajout de login et register. Le jeton est passé en paramètre de chaque appel qui en a besoin, jamais rangé dans api_client. Cette instance est partagée par tous les utilisateurs : y ranger le jeton d'Alice ferait partir ses requêtes au nom de Bob.
+- Lecture du cookie : nouveau fichier app/auth.py, avec la dépendance Token et COOKIE_SECURE.
+- Connexion et inscription : nouveau routers/auth.py et deux gabarits. Le cookie est HttpOnly, SameSite=Lax, et dure autant que le jeton. En cas d'échec, l'email est réaffiché, jamais le mot de passe.
+- Déconnexion : un bouton dans un formulaire POST.
+- Paramètre suivant : la fonction chemin_local n'accepte qu'une page du site, ce qui bloque les redirections ouvertes.
+- 401 : le gestionnaire de main.py renvoie vers /connexion?suivant=... et supprime le cookie. Un 403 affiche « Vous n'avez pas le droit de faire cette action ».
+- Formulaires existants : les deux # TODO séance 5 sont supprimés, et le jeton est transmis. Sans ça, créer un objet depuis le site était cassé : l'owner_id envoyé était refusé avec un 422 par le backend.
+- Gabarit commun : affiche « Se connecter / Créer un compte » ou « Se déconnecter ».
+
 ---
 
 ## Étape 8 — Exploiter vos propres failles
