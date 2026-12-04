@@ -10,7 +10,14 @@
 {% if item.description %}<p>{{ item.description }}</p>{% endif %}
 <p>Tarif : {{ item.tarif_jour }} € / jour</p>
 <p>Statut : {{ "Disponible" if item.disponible else "Indisponible" }}</p>
-<p>Proposé par {{ item.owner.display_name }}</p>
+<p>Proposé par {{ item.owner.display_name }} —
+  {% if item.owner.nb_avis %}
+    note du prêteur : {{ ("%.1f" % item.owner.note_moyenne).replace(".0", "").replace(".", ",") }} / 5
+    ({{ item.owner.nb_avis }} avis)
+  {% else %}
+    pas encore d'avis
+  {% endif %}
+</p>
 
 
 {% if message %}
@@ -32,11 +39,34 @@
           <td>{{ r.date_fin }}</td>
           <td>{{ r.statut }}</td>
           <td>
-            {% if r.statut != "annulee" %}
+            {% set est_proprietaire = utilisateur and utilisateur.id == item.owner.id %}
+            {% if r.statut == "active" %}
               <form method="post" action="/reservations/{{ r.id }}">
                 <input type="hidden" name="statut" value="annulee">
                 <input type="hidden" name="item_id" value="{{ item.id }}">
                 <button type="submit">Annuler</button>
+              </form>
+              {% if est_proprietaire %}
+                <form method="post" action="/reservations/{{ r.id }}/cloture">
+                  <input type="hidden" name="item_id" value="{{ item.id }}">
+                  <button type="submit">Clôturer le prêt</button>
+                </form>
+              {% endif %}
+            {% elif r.statut == "terminee" and r.a_un_avis %}
+              Avis déposé
+            {% elif r.statut == "terminee" and not est_proprietaire %}
+              {# Affiché à tout non-propriétaire connecté : le backend vérifie que c'est l'emprunteur. #}
+              <form method="post" action="/reservations/{{ r.id }}/avis" class="form-avis">
+                <input type="hidden" name="item_id" value="{{ item.id }}">
+                <label>Note
+                  <select name="note" required>
+                    {% for n in range(5, 0, -1) %}<option value="{{ n }}">{{ n }} / 5</option>{% endfor %}
+                  </select>
+                </label>
+                <label>Commentaire (facultatif)
+                  <textarea name="commentaire" maxlength="1000"></textarea>
+                </label>
+                <button type="submit">Laisser un avis</button>
               </form>
             {% endif %}
           </td>
