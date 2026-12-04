@@ -967,6 +967,14 @@ vérification de propriété **dans le service**, avec l'exception métier « ac
 séance 4, et vérifiez qu'elle sort bien en `403`. Faites de même pour la modification d'un item
 et pour l'annulation d'une réservation, autorisée à l'emprunteur et au propriétaire de l'item.
 
+
+L'étape 4 vérifiait qu'on est connecté (401). L'étape 5 vérifie qu'on a le droit d'agir sur cette ressource-là (403).
+
+- services/item.py : une méthode _get_owned_or_403 renvoie 404 si l'item n'existe pas, puis lève AccesRefuse si l'utilisateur n'en est pas le propriétaire. update, replace et delete l'utilisent et prennent un paramètre current_user_id.
+- routers/items.py : PUT, PATCH et DELETE transmettent current_user.id au service.
+- services/reservation.py : cancel accepte l'emprunteur ou le propriétaire de l'item, et refuse tout autre utilisateur.
+- routers/reservations.py : patch_reservation récupère current_user et le transmet à cancel.
+
 ---
 
 ## Étape 6 — Les tests
@@ -996,6 +1004,20 @@ Puis, dans `tests/conftest.py`, ajoutez :
 - un test du service, sans HTTP, qui vérifie que la suppression de l'item d'un autre lève
   l'exception « accès refusé ».
 
+
+Les fichiers de tests :
+
+Fichier	| Contenu
+|---|---|
+test_autorisations.py |	La matrice, ligne par ligne : anonyme (401), propriétaire, autre utilisateur (403), y compris vos règles ajoutées (réserver son propre item, annulation par un tiers, 409 sur un item réservé)
+test_auth.py | Inscription, login, le test paramétré « mauvais mot de passe / email inexistant » avec le même 401 et le même corps, et les jetons invalides (malformé, expiré, mauvaise signature, utilisateur disparu)
+test_services.py | Les règles testées directement dans les services, sans HTTP (AccesRefuse, ConflitReservation)
+test_items.py, test_reservations.py	| Les anciens tests fonctionnels, portés sur la base de test
+
+```ps
+========================================== 95 passed, 2 warnings in 3.66s ==========================================
+```
+
 ```bash
 docker compose run --rm backend pytest -v
 ```
@@ -1003,6 +1025,8 @@ docker compose run --rm backend pytest -v
 **Une expérience pour juger vos tests** : retirez temporairement `CurrentUser` de la route
 `DELETE /items/{id}`, et relancez la suite. Combien de tests échouent ? S'il n'y en a aucun, votre
 suite ne protège pas cette route : complétez-la. Remettez ensuite la protection.
+
+4 tests échouent, donc la suite protège bien cette route
 
 ---
 
@@ -1047,6 +1071,15 @@ docker compose exec db psql -U gearshare -d gearshare -c "SELECT id, titre, owne
 
 Si les deux items appartiennent à la même personne, le jeton est partagé entre les utilisateurs
 quelque part dans votre frontend.
+
+- Client d'API (api_client.py) : ajout de login et register. Le jeton est passé en paramètre de chaque appel qui en a besoin, jamais rangé dans api_client. Cette instance est partagée par tous les utilisateurs : y ranger le jeton d'Alice ferait partir ses requêtes au nom de Bob.
+- Lecture du cookie : nouveau fichier app/auth.py, avec la dépendance Token et COOKIE_SECURE.
+- Connexion et inscription : nouveau routers/auth.py et deux gabarits. Le cookie est HttpOnly, SameSite=Lax, et dure autant que le jeton. En cas d'échec, l'email est réaffiché, jamais le mot de passe.
+- Déconnexion : un bouton dans un formulaire POST.
+- Paramètre suivant : la fonction chemin_local n'accepte qu'une page du site, ce qui bloque les redirections ouvertes.
+- 401 : le gestionnaire de main.py renvoie vers /connexion?suivant=... et supprime le cookie. Un 403 affiche « Vous n'avez pas le droit de faire cette action ».
+- Formulaires existants : les deux # TODO séance 5 sont supprimés, et le jeton est transmis. Sans ça, créer un objet depuis le site était cassé : l'owner_id envoyé était refusé avec un 422 par le backend.
+- Gabarit commun : affiche « Se connecter / Créer un compte » ou « Se déconnecter ».
 
 ---
 
