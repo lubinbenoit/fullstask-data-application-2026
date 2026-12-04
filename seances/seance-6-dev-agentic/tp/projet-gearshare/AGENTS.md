@@ -1,8 +1,6 @@
 # GearShare — instructions pour les agents
 
-Application de prêt de matériel entre particuliers. Le code est dans
-`seances/seance-5-authentification/tp/projet-gearshare/` : **toutes les commandes
-se lancent depuis ce dossier.**
+Application de prêt de matériel entre particuliers.
 
 ## Stack et arborescence
 - `backend/` : API FastAPI + SQLAlchemy 2 + Alembic, PostgreSQL 16 (port 8000).
