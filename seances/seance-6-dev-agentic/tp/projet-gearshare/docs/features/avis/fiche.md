@@ -72,6 +72,10 @@ AC-01.6  Given la réservation de Bob a été annulée, ou est déjà terminée
 AC-01.7  Given aucune réservation n'existe avec l'identifiant demandé
          When  Alice tente de la clôturer
          Then  elle est informée que la réservation est introuvable
+
+AC-01.8  Given la réservation active de Bob commence dans une semaine
+         When  Alice tente de clôturer ce prêt
+         Then  la clôture est refusée : le prêt n'a pas encore commencé
 ```
 
 ### US-02 — Laisser un avis sur un prêt terminé
@@ -195,14 +199,14 @@ Une ligne par choix structurant. La colonne « Décision » est remplie par vous
 
 | Question | Option A | Option B | Décision et raison |
 |---|---|---|---|
-| Comment un prêt devient-il terminé ? | Le prêteur le clôture explicitement | Automatiquement après la date de fin (ou confirmation du retour par l'emprunteur) | |
-| Peut-on clôturer avant la date de fin ? | Oui, dès que l'objet est rendu | Non, seulement à partir de la date de fin | |
-| Sur quoi porte la réputation affichée ? | Sur le prêteur, toutes annonces confondues | Sur l'objet seul | |
-| Qui peut laisser un avis ? | L'emprunteur seulement | L'emprunteur et le prêteur (notation croisée) | |
-| Un avis est-il modifiable ? | Non, définitif | Oui, pendant un délai | |
-| Comment garantir « un seul avis par réservation » ? | Contrainte d'unicité en base, en plus de la vérification dans le service | Vérification dans le service seulement | |
-| Moyenne et nombre d'avis | Calculés à la lecture | Stockés et mis à jour à chaque avis | |
-| Où l'emprunteur dépose-t-il son avis ? | Sur la page de l'objet, à côté de sa réservation terminée | Sur une nouvelle page « mes réservations » | |
+| Comment un prêt devient-il terminé ? | Le prêteur le clôture explicitement | Automatiquement après la date de fin (ou confirmation du retour par l'emprunteur) | **A** : c'est le prêteur qui sait que l'objet lui a été rendu. |
+| Peut-on clôturer avant la date de fin ? | Oui, dès que l'objet est rendu | Non, seulement à partir de la date de fin | **A** : un objet peut être rendu en avance. Mais pas avant la date de début (AC-01.8). |
+| Sur quoi porte la réputation affichée ? | Sur le prêteur, toutes annonces confondues | Sur l'objet seul | **A** : l'hésitation porte sur la personne, pas sur l'objet. |
+| Qui peut laisser un avis ? | L'emprunteur seulement | L'emprunteur et le prêteur (notation croisée) | **A** : le problème mesuré est la confiance des emprunteurs ; notation croisée en backlog. |
+| Un avis est-il modifiable ? | Non, définitif | Oui, pendant un délai | **A** : plus simple, et évite les pressions pour faire changer un avis. |
+| Comment garantir « un seul avis par réservation » ? | Contrainte d'unicité en base, en plus de la vérification dans le service | Vérification dans le service seulement | **A** : la base garantit la règle même en cas de double envoi simultané. |
+| Moyenne et nombre d'avis | Calculés à la lecture | Stockés et mis à jour à chaque avis | **A** : pas de donnée dupliquée à maintenir ; volume faible. |
+| Où l'emprunteur dépose-t-il son avis ? | Sur la page de l'objet, à côté de sa réservation terminée | Sur une nouvelle page « mes réservations » | **A** : la page existe déjà ; « mes réservations » est en V2. |
 
 ## 8. MVP et itérations suivantes
 
@@ -215,12 +219,9 @@ Une ligne par choix structurant. La colonne « Décision » est remplie par vous
 
 ## 9. Questions ouvertes
 
-- **Longueur maximale du commentaire** : 1 000 caractères retenus par défaut (question 7 restée sans
-  réponse). À confirmer.
-- **Les commentaires sont-ils affichés quelque part dans le MVP ?** Ils sont enregistrés, mais
-  l'US-03 n'affiche que la moyenne et le nombre d'avis. Proposition : non, affichage en V2.
-- **Clôture d'un prêt qui n'a pas commencé** : peut-on clôturer une réservation dont la date de
-  début est dans le futur ? Proposition : non, sinon on pourrait noter un prêt qui n'a jamais eu
-  lieu. Si vous êtes d'accord, ajouter un critère de refus à l'US-01.
-- **Arrondi de la moyenne** : une décimale (4,5) ? Proposition : oui.
-- **Points à trancher** : toute la colonne « Décision » de la section 7.
+Toutes tranchées le 2026-12-04 :
+
+- **Longueur maximale du commentaire** : 1 000 caractères.
+- **Commentaires affichés dans le MVP** : non ; ils sont enregistrés, leur affichage est en V2.
+- **Clôture d'un prêt qui n'a pas commencé** : refusée (AC-01.8).
+- **Arrondi de la moyenne** : une décimale (4,5).
