@@ -132,9 +132,7 @@ dmypy.json
 *.soluce*
 *.http
 
-.claude/
-CLAUDE.md
-AGENTS.md
+
 projet/
 # SharePoint / Teams (synchro locale, jamais versionné)
 sharepoint
