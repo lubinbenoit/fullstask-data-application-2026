@@ -3,9 +3,10 @@
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.core.exceptions import AccesRefuse
+from app.core.exceptions import AccesRefuse, ConflitReservation
 from app.models import Avis, Reservation, User
 from app.schemas.avis import AvisCreate
 from app.services.avis import AvisService
@@ -141,3 +142,47 @@ def test_service_avis_par_un_tiers_leve_acces_refuse(
 ) -> None:
     with pytest.raises(AccesRefuse):
         AvisService(db).creer(pret_bob_termine.id, AvisCreate(note=4), current_user_id=carol.id)
+
+
+# ---------- Corrections issues de la revue ----------
+
+@pytest.mark.parametrize("commentaire", ["", "   "])
+def test_commentaire_vide_enregistre_comme_absent(
+    client_bob: TestClient, db: Session, pret_bob_termine: Reservation, commentaire: str
+) -> None:
+    response = _noter(client_bob, pret_bob_termine.id, note=4, commentaire=commentaire)
+
+    assert response.status_code == 201
+    assert response.json()["commentaire"] is None
+    [avis] = _avis_en_base(db)
+    assert avis.commentaire is None
+
+
+def test_doublon_simultane_tranche_par_la_contrainte(
+    db: Session, pret_bob_termine: Reservation, bob: User, monkeypatch
+) -> None:
+    # Deux envois simultanés = deux requêtes = deux sessions. La seconde ne voit pas
+    # encore le premier avis : sa vérification passe, et c'est uq_avis_reservation qui tranche.
+    AvisService(db).creer(pret_bob_termine.id, AvisCreate(note=4), current_user_id=bob.id)
+    seconde_requete = Session(bind=db.connection(), join_transaction_mode="create_savepoint")
+    service = AvisService(seconde_requete)
+    monkeypatch.setattr(service.repo, "get_by_reservation", lambda _id: None)
+
+    with pytest.raises(ConflitReservation, match="déjà été laissé"):
+        service.creer(pret_bob_termine.id, AvisCreate(note=1), current_user_id=bob.id)
+    seconde_requete.close()
+    assert [a.note for a in _avis_en_base(db)] == [4]
+
+
+def test_autre_violation_d_integrite_n_est_pas_masquee(
+    db: Session, pret_bob_termine: Reservation, bob: User, monkeypatch
+) -> None:
+    service = AvisService(db)
+
+    def add_qui_viole_une_autre_contrainte(avis):
+        raise IntegrityError("INSERT INTO avis ...", {}, Exception("violates fk_avis_reservation"))
+
+    monkeypatch.setattr(service.repo, "add", add_qui_viole_une_autre_contrainte)
+
+    with pytest.raises(IntegrityError):
+        service.creer(pret_bob_termine.id, AvisCreate(note=4), current_user_id=bob.id)
