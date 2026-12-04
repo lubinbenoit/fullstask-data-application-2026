@@ -1101,6 +1101,10 @@ Bob, et saisissez `secret` comme clé de signature. Utilisez le jeton obtenu sur
 8. Qui êtes-vous pour l'API ? Que se passerait-il si votre vrai `JWT_SECRET` était commité dans le
    dépôt ?
 
+L'API nous prend pour Bob alors qu'on a jamais eu son mot de passe. La signature est la seule chose qui garantit qu'un jeton vient du backend, et elle ne vaut que ce que vaut le secret. Si le vrai JWT_SECRET était commité, toute personne qui lit le dépôt pourrait se faire passer pour n'importe quel utilisateur. Il faudrait alors changer le secret immédiatement, ce qui invalide tous les jetons en circulation. Pour générer un vrai secret :
+
+docker compose exec backend python -c "import secrets; print(secrets.token_hex(32))"
+
 Remettez ensuite votre vrai secret, et redémarrez.
 
 ### 8.2. Le jeton expiré
@@ -1108,6 +1112,8 @@ Remettez ensuite votre vrai secret, et redémarrez.
 Mettez `JWT_EXPIRE_MINUTES=1`, redémarrez, connectez-vous dans le navigateur, attendez un peu plus
 d'une minute, puis rechargez une page qui demande d'être connecté. Vous devriez revenir sur la page
 de connexion, et `GET /auth/me` avec ce jeton devrait renvoyer `401`. Remettez `60`.
+
+PowerShell affiche une erreur 401. 
 
 ### 8.3. L'utilisateur supprimé
 
@@ -1120,6 +1126,15 @@ docker compose exec db psql -U gearshare -d gearshare -c "DELETE FROM users WHER
 
 Rappelez `GET /auth/me` avec son ancien jeton. Attendu : `401`. Si vous obtenez `200` ou `500`,
 votre `get_current_user` ne relit pas correctement l'utilisateur en base.
+
+La réponse est aussi 401. Le jeton est toujours correctement signé et pas expiré mais notre get_current_user relit l'utilisateur en base et ne le trouve plus. Donc on ne peut pas faire confiance seulement au contenu du jeton.
+
+
+| Expérience | Résultat obtenu |
+| --- | --- |
+8.1 | Jeton d'Alice modifié avec sub = Bob, signé avec secret	200, l'API répond Bob
+8.2 | Jeton d'une minute, rappelé 65 s plus tard	401
+8.3 | Carol supprimée en base, ancien jeton rappelé	401 (ni 200 ni 500)
 
 ---
 
