@@ -1097,24 +1097,24 @@ Avant de rendre, relisez votre code avec cette liste, et corrigez ce qui ne va p
 - [oui] `JWT_SECRET` hors du code, 32 octets aléatoires ou plus
 - [oui] `.env` absent du dépôt **et de 'historique** Git
 - [oui] Le frontend ne reçoit pas `JWT_SECRET`
-- [ ] Hachage PBKDF2-HMAC-SHA256, 600 000 itérations, sel tiré par `secrets`
-- [ ] Comparaison des condensats en temps constant
-- [ ] `password_hash` absent de tous les schémas de lecture
-- [ ] Payload du JWT limité à `sub`, `iat`, `exp`
-- [ ] `exp` présent **et** vérifié
-- [ ] Liste explicite d'algorithmes au décodage
-- [ ] `get_current_user` relit l'utilisateur en base
-- [ ] Même `401` quelle que soit la cause, avec `WWW-Authenticate`
-- [ ] Toutes les routes d'écriture protégées
-- [ ] L'identité vient du jeton, jamais du corps
-- [ ] Propriété vérifiée dans le service, `403` renvoyé
-- [ ] Message de login identique pour un email inconnu et un mauvais mot de passe
-- [ ] Longueur minimale et maximale du mot de passe
-- [ ] Aucun mot de passe dans les logs
-- [ ] Jeton passé en paramètre au client d'API, jamais stocké dans l'instance
-- [ ] Cookie `HttpOnly`, `SameSite=Lax`, `Secure` configurable
-- [ ] Aucune modification par `GET` dans le frontend, déconnexion comprise
-- [ ] Paramètre `suivant` limité aux pages du site
+- [oui] Hachage PBKDF2-HMAC-SHA256, 600 000 itérations, sel tiré par `secrets`
+- [oui] Comparaison des condensats en temps constant
+- [oui] `password_hash` absent de tous les schémas de lecture
+- [oui] Payload du JWT limité à `sub`, `iat`, `exp`
+- [oui] `exp` présent **et** vérifié
+- [oui] Liste explicite d'algorithmes au décodage
+- [oui] `get_current_user` relit l'utilisateur en base
+- [oui] Même `401` quelle que soit la cause, avec `WWW-Authenticate`
+- [oui] Toutes les routes d'écriture protégées
+- [oui] L'identité vient du jeton, jamais du corps
+- [oui] Propriété vérifiée dans le service, `403` renvoyé
+- [oui] Message de login identique pour un email inconnu et un mauvais mot de passe
+- [oui] Longueur minimale et maximale du mot de passe
+- [oui] Aucun mot de passe dans les logs
+- [oui] Jeton passé en paramètre au client d'API, jamais stocké dans l'instance
+- [oui] Cookie `HttpOnly`, `SameSite=Lax`, `Secure` configurable
+- [oui] Aucune modification par `GET` dans le frontend, déconnexion comprise
+- [oui] Paramètre `suivant` limité aux pages du site
 
 Terminez par une recherche de secrets oubliés :
 
@@ -1125,6 +1125,11 @@ git log --all --oneline -- .env
 
 Si la première commande affiche encore des lignes, expliquez-les en une phrase ; la seconde
 n'affiche normalement rien.
+
+**Résultat de la recherche :** la seconde commande n'affiche rien (`.env` n'a jamais été commité).
+Les lignes restantes de la première sont toutes des **noms** de variables, de paramètres ou de
+champs (`token`, `password`, `access_token`, `jwt_secret: str`, `secrets.token_bytes`,
+`${POSTGRES_PASSWORD}`) : aucune ne contient de valeur secrète, les vraies valeurs viennent du `.env`.
 
 ---
 
