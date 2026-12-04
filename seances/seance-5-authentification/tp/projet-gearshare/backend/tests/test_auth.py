@@ -105,3 +105,21 @@ def test_jeton_invalide_renvoie_401(client: TestClient, alice: User, fabrique) -
 
     assert response.status_code == 401
     assert response.headers["WWW-Authenticate"] == "Bearer"
+
+
+def test_jeton_sans_exp_est_refuse(client: TestClient, alice: User) -> None:
+    # Correctement signé, mais sans date d'expiration : il serait valable pour toujours.
+    jeton = jwt.encode({"sub": str(alice.id)}, settings.jwt_secret, algorithm="HS256")
+
+    response = client.get("/auth/me", headers={"Authorization": f"Bearer {jeton}"})
+
+    assert response.status_code == 401
+
+
+def test_meme_401_sans_jeton_et_avec_jeton_invalide(client: TestClient) -> None:
+    sans_jeton = client.get("/auth/me")
+    jeton_invalide = client.get("/auth/me", headers={"Authorization": "Bearer nimportequoi"})
+
+    assert sans_jeton.status_code == jeton_invalide.status_code == 401
+    assert sans_jeton.json() == jeton_invalide.json()
+    assert sans_jeton.headers["WWW-Authenticate"] == jeton_invalide.headers["WWW-Authenticate"] == "Bearer"
