@@ -242,6 +242,15 @@ Pour chaque étape du plan :
 Une conversation neuve toutes les deux ou trois étapes est une bonne habitude : le plan et le
 code commité suffisent à reprendre le fil.
 
+Les commits produits :
+```
+Avis — étape 1 du plan : clôturer une réservation (AC-01.1 à AC-01.8)
+Avis — étape 2 du plan : table avis et migration (UNIQUE, CHECK, downgrade)
+Avis — étape 3 du plan : laisser un avis sur un prêt terminé (AC-02.1 à AC-02.9)
+Avis — étape 4 du plan : réputation du prêteur sur une annonce (AC-03.1 à AC-03.5)
+Avis — étape 5 du plan : frontend (clôturer, laisser un avis, afficher la réputation)
+```
+
 ---
 
 ## Étape 6 — La revue (à terminer chez vous)
