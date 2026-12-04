@@ -38,3 +38,9 @@ def patch_reservation(payload: ReservationUpdate, db: DbSession, current_user: C
                       reservation_id: int = Path(ge=1)):
     # le schéma n'autorise que "annulee" : toute autre valeur donne un 422
     return ReservationService(db).cancel(reservation_id, current_user_id=current_user.id)
+
+
+@router.post("/{reservation_id}/cloture", response_model=ReservationRead)
+def cloturer_reservation(db: DbSession, current_user: CurrentUser,
+                         reservation_id: int = Path(ge=1)):
+    return ReservationService(db).cloturer(reservation_id, current_user_id=current_user.id)
