@@ -1,7 +1,7 @@
 # app/schemas/avis.py
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class AvisCreate(BaseModel):
@@ -9,6 +9,14 @@ class AvisCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
     note: int = Field(ge=1, le=5)
     commentaire: str | None = Field(default=None, max_length=1000)
+
+    @field_validator("commentaire")
+    @classmethod
+    def commentaire_vide_devient_absent(cls, valeur: str | None) -> str | None:
+        """« » ou des espaces seuls = pas de commentaire (None), comme côté frontend."""
+        if valeur is None:
+            return None
+        return valeur.strip() or None
 
 
 class AvisRead(BaseModel):

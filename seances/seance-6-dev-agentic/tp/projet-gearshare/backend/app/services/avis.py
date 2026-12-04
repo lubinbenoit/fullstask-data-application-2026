@@ -30,8 +30,16 @@ class AvisService:
             # Point de sauvegarde : si deux envois arrivent en même temps, la contrainte
             # uq_avis_reservation tranche sans casser la transaction de la requête.
             with self.db.begin_nested():
-                # reservation= (et non reservation_id=) : la relation Reservation.avis
-                # est mise à jour en mémoire des deux côtés.
-                return self.repo.add(Avis(reservation=reservation, **data.model_dump()))
-        except IntegrityError:
-            raise ConflitReservation("Un avis a déjà été laissé sur ce prêt")
+                # reservation_id= (et non reservation=) : un simple INSERT. Avec reservation=,
+                # SQLAlchemy « remplacerait » un éventuel avis existant (UPDATE ... = NULL)
+                # au lieu de laisser uq_avis_reservation refuser le doublon.
+                avis = self.repo.add(Avis(reservation_id=reservation_id, **data.model_dump()))
+        except IntegrityError as exc:
+            # Seule la contrainte d'unicité signifie « avis en double » : toute autre
+            # violation est un vrai bug, qu'on ne masque pas sous un faux message.
+            if "uq_avis_reservation" not in str(exc.orig):
+                raise
+            raise ConflitReservation("Un avis a déjà été laissé sur ce prêt") from exc
+        # Reservation.avis a pu être chargée (vide) avant l'INSERT : on la fait relire.
+        self.db.expire(reservation, ["avis"])
+        return avis
