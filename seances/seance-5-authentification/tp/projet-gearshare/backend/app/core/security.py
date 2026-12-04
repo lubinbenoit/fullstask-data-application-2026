@@ -41,5 +41,9 @@ def create_access_token(user_id: int) -> str:
 
 
 def decode_access_token(token: str) -> int:
-    payload = jwt.decode(token, settings.jwt_secret, algorithms=["HS256"])
+    # require : un jeton sans exp (ou sans sub) est refusé, même correctement signé.
+    payload = jwt.decode(
+        token, settings.jwt_secret, algorithms=["HS256"],
+        options={"require": ["exp", "iat", "sub"]},
+    )
     return int(payload["sub"])
