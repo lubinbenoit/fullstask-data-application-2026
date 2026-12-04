@@ -52,3 +52,43 @@ def update_reservation_page(
             return RedirectResponse(f"/items/{item_id}?message=interdit", status_code=303)
         raise
     return RedirectResponse(f"/items/{item_id}?message=annulee", status_code=303)
+
+
+# ---------- Feature avis ----------
+
+@router.post("/reservations/{reservation_id}/cloture")
+def cloturer_reservation_page(
+    reservation_id: int,
+    token: Token,
+    item_id: Annotated[int, Form()],
+):
+    try:
+        api_client.cloturer_reservation(token, reservation_id)
+    except ApiError as exc:
+        # 401 -> gestionnaire global (page de connexion)
+        if exc.status_code == 403:
+            return RedirectResponse(f"/items/{item_id}?message=cloture_interdite", status_code=303)
+        if exc.status_code == 409:
+            return RedirectResponse(f"/items/{item_id}?message=cloture_impossible", status_code=303)
+        raise
+    return RedirectResponse(f"/items/{item_id}?message=cloturee", status_code=303)
+
+
+@router.post("/reservations/{reservation_id}/avis")
+def creer_avis_page(
+    reservation_id: int,
+    token: Token,
+    item_id: Annotated[int, Form()],
+    note: Annotated[int, Form()],
+    commentaire: Annotated[str, Form()] = "",
+):
+    try:
+        api_client.creer_avis(token, reservation_id, note, commentaire.strip() or None)
+    except ApiError as exc:
+        messages = {403: "avis_interdit", 409: "avis_refuse", 422: "avis_invalide"}
+        if exc.status_code not in messages:
+            raise
+        return RedirectResponse(
+            f"/items/{item_id}?message={messages[exc.status_code]}", status_code=303
+        )
+    return RedirectResponse(f"/items/{item_id}?message=avis_enregistre", status_code=303)

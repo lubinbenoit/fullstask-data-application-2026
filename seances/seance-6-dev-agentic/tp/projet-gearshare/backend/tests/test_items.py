@@ -9,6 +9,12 @@ from sqlalchemy.orm import Session
 from app.models import Item, User
 
 
+def _sans_reputation(item: dict) -> dict:
+    """GET /items/{id} ajoute la réputation du propriétaire (feature avis) : on l'ignore ici."""
+    owner = {k: v for k, v in item["owner"].items() if k not in ("note_moyenne", "nb_avis")}
+    return {**item, "owner": owner}
+
+
 # ---------- LECTURES ----------
 
 def test_lister_vide_renvoie_liste_vide(client: TestClient) -> None:
@@ -27,7 +33,7 @@ def test_creer_item_renvoie_201_et_est_relisible(client_alice: TestClient) -> No
     corps = response.json()
     assert corps["titre"] == "Vélo de ville"
     assert corps["disponible"] is True          # valeur par défaut du schéma
-    assert client_alice.get(f"/items/{corps['id']}").json() == corps
+    assert _sans_reputation(client_alice.get(f"/items/{corps['id']}").json()) == corps
 
 
 def test_get_item_absent_renvoie_404(client: TestClient) -> None:
@@ -111,7 +117,7 @@ def test_patch_modifie_un_seul_champ_sans_ecraser_le_reste(
 
 
 def test_patch_vide_ne_change_rien(client_alice: TestClient, item_velo: Item) -> None:
-    avant = client_alice.get(f"/items/{item_velo.id}").json()
+    avant = _sans_reputation(client_alice.get(f"/items/{item_velo.id}").json())
 
     response = client_alice.patch(f"/items/{item_velo.id}", json={})
 

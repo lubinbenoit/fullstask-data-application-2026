@@ -1,8 +1,8 @@
 # app/schemas/reservation.py
 from datetime import date
-from typing import Literal
+from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, computed_field, model_validator
 
 
 class ReservationCreate(BaseModel):
@@ -28,3 +28,10 @@ class ReservationRead(BaseModel):
     date_debut: date
     date_fin: date
     statut: str
+    # Lu sur la relation Reservation.avis, jamais renvoyé tel quel (pas d'auteur exposé).
+    avis: Any = Field(default=None, exclude=True)
+
+    @computed_field
+    @property
+    def a_un_avis(self) -> bool:
+        return self.avis is not None

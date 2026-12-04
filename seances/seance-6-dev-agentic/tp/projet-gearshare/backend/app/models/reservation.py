@@ -28,3 +28,5 @@ class Reservation(Base):
     # Côté inverse des deux liens
     item: Mapped["Item"] = relationship(back_populates="reservations")
     borrower: Mapped["User"] = relationship(back_populates="reservations")
+    # Un prêt a au plus un avis (contrainte uq_avis_reservation)
+    avis: Mapped["Avis | None"] = relationship(back_populates="reservation", uselist=False)
