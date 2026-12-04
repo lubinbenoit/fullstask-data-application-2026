@@ -151,17 +151,17 @@ Tu es le planificateur de GearShare. On te donne une fiche feature validée.
 
 Checklist à intégrer au relecteur, une ligne par séance du module :
 
-- [ ] **API** : validation dans les schémas Pydantic, pas dans des `if` du router ; codes de
+- [OK] **API** : validation dans les schémas Pydantic, pas dans des `if` du router ; codes de
   statut conformes au plan.
-- [ ] **Tests** : un test par critère d'acceptation ; aucun test qui reste vert quand on casse la
+- [OK] **Tests** : un test par critère d'acceptation ; aucun test qui reste vert quand on casse la
   règle qu'il protège.
-- [ ] **Base** : les règles qui peuvent l'être sont garanties par une contrainte (`UNIQUE`,
+- [OK] **Base** : les règles qui peuvent l'être sont garanties par une contrainte (`UNIQUE`,
   `CHECK`, clé étrangère) ; contraintes nommées.
-- [ ] **Couches** : logique métier dans les services ; migration présente, réversible et non
+- [OK] **Couches** : logique métier dans les services ; migration présente, réversible et non
   destructrice.
-- [ ] **Sécurité** : chaque route d'écriture protégée ; identité tirée du jeton ; `403` sur
+- [OK] **Sécurité** : chaque route d'écriture protégée ; identité tirée du jeton ; `403` sur
   violation de propriété.
-- [ ] **Périmètre** : aucun fichier modifié hors de ceux prévus par le plan.
+- [OK] **Périmètre** : aucun fichier modifié hors de ceux prévus par le plan.
 
 Pour utiliser un agent dans Copilot, sélectionnez-le dans le sélecteur d'agents du chat. Si VS
 Code signale un nom d'outil inconnu dans l'en-tête, choisissez les outils avec le bouton de
@@ -194,15 +194,15 @@ prérequis à la fiche.
 
 Avant de passer à la suite, cochez :
 
-- [ ] Le problème est formulé sans solution ; l'hypothèse a une métrique.
-- [ ] Au moins trois user stories : clôturer un prêt, laisser un avis, voir la réputation.
-- [ ] Les critères couvrent les refus : non connecté, pas l'emprunteur, prêt non terminé, avis en
+- [OK] Le problème est formulé sans solution ; l'hypothèse a une métrique.
+- [OK] Au moins trois user stories : clôturer un prêt, laisser un avis, voir la réputation.
+- [OK] Les critères couvrent les refus : non connecté, pas l'emprunteur, prêt non terminé, avis en
   double, note hors bornes, réservation inexistante.
-- [ ] Clôturer un prêt est réservé au propriétaire du matériel, et seulement pour une réservation
+- [OK] Clôturer un prêt est réservé au propriétaire du matériel, et seulement pour une réservation
   `active`.
-- [ ] Le hors périmètre mentionne au moins : modification d'un avis, notation de l'emprunteur,
+- [OK] Le hors périmètre mentionne au moins : modification d'un avis, notation de l'emprunteur,
   modération.
-- [ ] Chaque compromis a une décision et sa raison, écrites par vous.
+- [OK] Chaque compromis a une décision et sa raison, écrites par vous.
 
 Passez le statut de la fiche à « validée » et commitez-la.
 
