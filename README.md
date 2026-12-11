@@ -1,4 +1,67 @@
-# Fullstack data application — API, données et pilotage d'agent
+# GearShare — fullstack data application (E5)
+
+Dépôt personnel pour le module *Fullstack data application* (projet réalisé en solo).
+Il contient deux choses :
+
+1. **Les instructions des séances** (`seances/`), reprises du
+   [dépôt du cours](https://github.com/Madwaks/fullstack-data-application-2026), avec les dossiers
+   de TP tels que je les ai rendus à la fin de chaque séance.
+2. **Le projet GearShare** (`projet-gearshare/`) : le **socle** construit au fil des TP 4 à 6, sur
+   lequel j'ajoute maintenant les fonctionnalités évaluées.
+
+## Arborescence
+
+| Chemin | Contenu |
+|---|---|
+| `projet-gearshare/` | **Le projet évalué.** Backend FastAPI, frontend FastAPI + Jinja2, PostgreSQL, Docker Compose. |
+| `projet-gearshare/AGENTS.md` | Le contexte du projet pour l'agent de code : stack, conventions, interdits. |
+| `projet-gearshare/.github/` | Le skill `fiche-feature` et les agents `planificateur` et `relecteur`. |
+| `projet-gearshare/docs/templates/` | Les gabarits de fiche feature et de plan d'implémentation. |
+| `projet-gearshare/docs/features/<feature>/` | Pour chaque feature : `fiche.md` puis `plan.md`, validés avant l'implémentation. |
+| `seances/seance-N-*/` | Le cours et le TP de chaque séance. Les dossiers `tp/` sont des **instantanés figés** : on n'y touche plus. |
+| `PRESENTATION.md`, `OUTILS.md` | La présentation du module (dont la grille d'évaluation) et l'installation des outils. |
+
+## Les fonctionnalités
+
+| Feature | Origine | Fiche et plan | PR |
+|---|---|---|---|
+| Objets, réservations, comptes et authentification JWT | Socle (TP 1 à 5) | — | — |
+| Avis sur les prêts terminés et réputation du prêteur | TP 6 | [fiche](projet-gearshare/docs/features/avis/fiche.md), [plan](projet-gearshare/docs/features/avis/plan.md) | [#12](https://github.com/lubinbenoit/fullstask-data-application-2026/pull/12) |
+
+Chaque nouvelle fonctionnalité suit le flow de la séance 6 et ajoute une ligne à ce tableau :
+**fiche feature → plan validé → implémentation avec l'agent (un commit par étape du plan) →
+pull request → revue → merge**.
+
+## Démarrer le projet
+
+Depuis `projet-gearshare/` (PowerShell) :
+
+```powershell
+Copy-Item .env.example .env
+docker compose up -d --build
+```
+
+- Frontend : http://localhost:8080
+- API et documentation : http://localhost:8000/docs
+- Tests : `docker compose run --rm backend pytest`
+
+## Conventions Git
+
+- `main` ne reçoit que des merges de pull request.
+- Une branche par feature, `feature/<nom>`, créée depuis un `main` à jour et supprimée après le merge.
+- Messages de commit en français. Pour l'implémentation : `<Feature> — étape N du plan : …`.
+- Toujours `git pull --rebase` avant de pousser, pour éviter les commits « Merge branch 'main' of … ».
+
+## Historique du dépôt
+
+L'historique Git ne reflète pas toute la vie du projet. Avant la séance 6, le travail a changé
+plusieurs fois de dossier et d'hébergeur (copies locales, passage par GitLab puis GitHub). Certains
+commits sont donc des imports en bloc. L'historique est propre à partir du TP 6 : la feature
+*avis* y est livrée étape par étape, via des pull requests.
+
+---
+
+# Le module — README du cours
 
 Bienvenue dans ce module de dernière année (E5) — cours et TP.
 
@@ -34,12 +97,8 @@ qu'on y fait, comment on est évalué, et comment travailler.
 
 Si vous n'avez jamais utilisé Docker, faites en autonomie la
 [séance 0 — Docker : histoire et fondamentaux](seances/seance-0-docker) : histoire du déploiement
-<<<<<<< HEAD
 logiciel, terminologie, Dockerfile, et un TP jusqu'à Docker Compose. Elle ne compte pas dans le
 volume du module.
-=======
-logiciel, terminologie, Dockerfile, et un TP jusqu'à Docker Compose.
->>>>>>> 40b349e5f16a6ce5829a5ad70d1565bf99627366
 
 ## Organisation
 
@@ -65,10 +124,10 @@ de la séance 6, l'essentiel de votre application existe.
 
 ## Templates réutilisables
 
-À copier et adapter dans votre propre dépôt de projet :
+Copiés et adaptés dans le socle, sous `projet-gearshare/docs/templates/` :
 
-- [Fiche feature](templates/fiche-feature.md) — la spécification d'une feature (version courte d'une PRD)
-- [Plan d'implémentation](templates/plan-implementation.md) — le plan à valider avant de laisser l'agent coder
+- [Fiche feature](projet-gearshare/docs/templates/fiche-feature.md) — la spécification d'une feature (version courte d'une PRD)
+- [Plan d'implémentation](projet-gearshare/docs/templates/plan-implementation.md) — le plan à valider avant de laisser l'agent coder
 
 ## Ce que vous devez avoir avant la séance 1
 
