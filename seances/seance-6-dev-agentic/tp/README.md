@@ -151,17 +151,17 @@ Tu es le planificateur de GearShare. On te donne une fiche feature validée.
 
 Checklist à intégrer au relecteur, une ligne par séance du module :
 
-- [ ] **API** : validation dans les schémas Pydantic, pas dans des `if` du router ; codes de
+- [OK] **API** : validation dans les schémas Pydantic, pas dans des `if` du router ; codes de
   statut conformes au plan.
-- [ ] **Tests** : un test par critère d'acceptation ; aucun test qui reste vert quand on casse la
+- [OK] **Tests** : un test par critère d'acceptation ; aucun test qui reste vert quand on casse la
   règle qu'il protège.
-- [ ] **Base** : les règles qui peuvent l'être sont garanties par une contrainte (`UNIQUE`,
+- [OK] **Base** : les règles qui peuvent l'être sont garanties par une contrainte (`UNIQUE`,
   `CHECK`, clé étrangère) ; contraintes nommées.
-- [ ] **Couches** : logique métier dans les services ; migration présente, réversible et non
+- [OK] **Couches** : logique métier dans les services ; migration présente, réversible et non
   destructrice.
-- [ ] **Sécurité** : chaque route d'écriture protégée ; identité tirée du jeton ; `403` sur
+- [OK] **Sécurité** : chaque route d'écriture protégée ; identité tirée du jeton ; `403` sur
   violation de propriété.
-- [ ] **Périmètre** : aucun fichier modifié hors de ceux prévus par le plan.
+- [OK] **Périmètre** : aucun fichier modifié hors de ceux prévus par le plan.
 
 Pour utiliser un agent dans Copilot, sélectionnez-le dans le sélecteur d'agents du chat. Si VS
 Code signale un nom d'outil inconnu dans l'en-tête, choisissez les outils avec le bouton de
@@ -194,15 +194,15 @@ prérequis à la fiche.
 
 Avant de passer à la suite, cochez :
 
-- [ ] Le problème est formulé sans solution ; l'hypothèse a une métrique.
-- [ ] Au moins trois user stories : clôturer un prêt, laisser un avis, voir la réputation.
-- [ ] Les critères couvrent les refus : non connecté, pas l'emprunteur, prêt non terminé, avis en
+- [OK] Le problème est formulé sans solution ; l'hypothèse a une métrique.
+- [OK] Au moins trois user stories : clôturer un prêt, laisser un avis, voir la réputation.
+- [OK] Les critères couvrent les refus : non connecté, pas l'emprunteur, prêt non terminé, avis en
   double, note hors bornes, réservation inexistante.
-- [ ] Clôturer un prêt est réservé au propriétaire du matériel, et seulement pour une réservation
+- [OK] Clôturer un prêt est réservé au propriétaire du matériel, et seulement pour une réservation
   `active`.
-- [ ] Le hors périmètre mentionne au moins : modification d'un avis, notation de l'emprunteur,
+- [OK] Le hors périmètre mentionne au moins : modification d'un avis, notation de l'emprunteur,
   modération.
-- [ ] Chaque compromis a une décision et sa raison, écrites par vous.
+- [OK] Chaque compromis a une décision et sa raison, écrites par vous.
 
 Passez le statut de la fiche à « validée » et commitez-la.
 
@@ -242,6 +242,15 @@ Pour chaque étape du plan :
 Une conversation neuve toutes les deux ou trois étapes est une bonne habitude : le plan et le
 code commité suffisent à reprendre le fil.
 
+Les commits produits :
+```
+Avis — étape 1 du plan : clôturer une réservation (AC-01.1 à AC-01.8)
+Avis — étape 2 du plan : table avis et migration (UNIQUE, CHECK, downgrade)
+Avis — étape 3 du plan : laisser un avis sur un prêt terminé (AC-02.1 à AC-02.9)
+Avis — étape 4 du plan : réputation du prêteur sur une annonce (AC-03.1 à AC-03.5)
+Avis — étape 5 du plan : frontend (clôturer, laisser un avis, afficher la réputation)
+```
+
 ---
 
 ## Étape 6 — La revue (à terminer chez vous)
@@ -252,6 +261,16 @@ branche `feature/avis`.
 Pour chaque défaut remonté, décidez : corriger, ou écarter avec une raison. Puis relisez
 vous-même le diff complet.
 
+Proposition |	Raison
+| --- | --- |
+1	Corriger | Un faux message d'erreur peut masquer un vrai bug. La correction tient en 3 lignes.
+2	Corriger | Un validateur de 3 lignes, plus un test.
+3	Écarter	| La règle est déjà garantie par la base, et cette garantie est testée.
+4	Écarter	| Volumes faibles ; à noter pour plus tard.
+5	Écarter	| Choix assumé dans le plan, et localisé.
+6	Écarter	| Fenêtre d'une heure la nuit ; à documenter.
+7	Écarter	| Il faut trafiquer le formulaire à la main pour le déclencher, et le refus a bien lieu.
+
 Faites enfin l'exercice de la séance 2 sur trois tests de votre choix : cassez volontairement la
 règle protégée (retirez le contrôle de l'emprunteur, retirez la contrainte `UNIQUE`…), relancez.
 Le test doit passer au rouge. Restaurez.
@@ -259,14 +278,56 @@ Le test doit passer au rouge. Restaurez.
 **Vérifiez votre compréhension** : pourquoi le relecteur travaille-t-il dans une conversation
 neuve, et non dans celle où le code a été écrit ?
 
+Parce qu'un agent qui a écrit le code en partage les hypothèses. Il « sait » ce que le code est censé faire, et lit ce qu'il a voulu écrire plutôt que ce qui est écrit. Une conversation neuve l'oblige à juger le code uniquement sur ce qui est dans le dépôt : la fiche, le plan, le diff, les tests.
+
+Le contexte est aussi déjà chargé de toute l'implémentation : un relecteur dans la même conversation aurait moins de place pour bien lire, et serait moins précis.
+
+C'est exactement la limite de cette revue. Pour une vraie revue à contexte vierge, lancez aussi votre agent relecteur Copilot dans une nouvelle conversation, et comparez ce qu'il trouve avec cette liste.
+
 ---
 
 ## Étape 7 — La recette (à terminer chez vous)
 
-- [ ] `grep -rn "test_ac_" backend/tests` retrouve un test pour chaque ligne du tableau de
+- [OK] `grep -rn "test_ac_" backend/tests` retrouve un test pour chaque ligne du tableau de
   traçabilité.
-- [ ] `docker compose run --rm backend pytest` passe intégralement.
-- [ ] Vous avez joué la recette manuelle du plan dans le navigateur : clôturer un prêt en tant que
+
+Chaque critère a son test, on retrouve les tests pour chaque critères du tableau traçabilité de `docs/features/avis/plan.md`.
+
+```powershell
+PS C:\Users\lubin\Documents\Git\fullstack-data-application-2026\seances\seance-6-dev-agentic\tp\projet-gearshare> Select-String -Path backend\tests\*.py -Pattern "def test_ac_"
+
+backend\tests\test_ac_01_cloture.py:22:def test_ac_01_1_proprietaire_cloture_pret_actif(
+backend\tests\test_ac_01_cloture.py:32:def test_ac_01_2_cloture_avant_date_de_fin_acceptee(
+backend\tests\test_ac_01_cloture.py:42:def test_ac_01_3_anonyme_ne_peut_pas_cloturer(
+backend\tests\test_ac_01_cloture.py:52:def test_ac_01_4_emprunteur_ne_peut_pas_cloturer(
+backend\tests\test_ac_01_cloture.py:61:def test_ac_01_5_tiers_ne_peut_pas_cloturer(
+backend\tests\test_ac_01_cloture.py:71:def test_ac_01_6_reservation_annulee_ou_terminee_non_cloturable(
+backend\tests\test_ac_01_cloture.py:83:def test_ac_01_7_reservation_inexistante_introuvable(client_alice: TestClient) -> None:
+backend\tests\test_ac_01_cloture.py:87:def test_ac_01_8_pret_pas_commence_non_cloturable(
+backend\tests\test_ac_02_avis.py:24:def test_ac_02_1_emprunteur_laisse_avis_avec_commentaire(
+backend\tests\test_ac_02_avis.py:37:def test_ac_02_2_avis_sans_commentaire(
+backend\tests\test_ac_02_avis.py:47:def test_ac_02_3_anonyme_ne_peut_pas_laisser_avis(
+backend\tests\test_ac_02_avis.py:58:def test_ac_02_4_preteur_ou_tiers_ne_peut_pas_laisser_avis(
+backend\tests\test_ac_02_avis.py:70:def test_ac_02_5_pret_actif_ou_annule_non_notable(
+backend\tests\test_ac_02_avis.py:82:def test_ac_02_6_avis_en_double_refuse(
+backend\tests\test_ac_02_avis.py:95:def test_ac_02_7_note_hors_bornes_refusee(
+backend\tests\test_ac_02_avis.py:104:def test_ac_02_8_commentaire_trop_long_refuse(
+backend\tests\test_ac_02_avis.py:113:def test_ac_02_9_reservation_inexistante_introuvable(client_bob: TestClient) -> None:
+backend\tests\test_ac_03_reputation.py:44:def test_ac_03_1_moyenne_et_nombre_toutes_annonces(
+backend\tests\test_ac_03_reputation.py:52:def test_ac_03_2_reputation_visible_anonyme(
+backend\tests\test_ac_03_reputation.py:61:def test_ac_03_3_sans_avis_pas_de_note(client: TestClient, item_velo: Item) -> None:
+backend\tests\test_ac_03_reputation.py:65:def test_ac_03_4_nom_auteur_absent(
+backend\tests\test_ac_03_reputation.py:75:def test_ac_03_5_annonce_inexistante_introuvable(client: TestClient) -> None:
+```
+
+- [OK] `docker compose run --rm backend pytest` passe intégralement.
+
+```powershell
+135 passed, 2 warnings in 7.20s
+```
+
+
+- [OK] Vous avez joué la recette manuelle du plan dans le navigateur : clôturer un prêt en tant que
   prêteur, laisser un avis en tant qu'emprunteur, voir la moyenne sur l'annonce, et constater les
   messages d'erreur sur un second avis.
 

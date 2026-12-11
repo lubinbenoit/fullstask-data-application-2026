@@ -1,7 +1,7 @@
 # app/schemas/item.py
 from pydantic import BaseModel, Field, ConfigDict
 from typing import Optional
-from app.schemas.user import OwnerRead
+from app.schemas.user import OwnerRead, OwnerReputationRead
 
 # Schéma pour la création d'un item
 class ItemCreate(BaseModel):
@@ -20,6 +20,11 @@ class ItemRead(BaseModel):
     tarif_jour: float
     disponible: bool
     owner: OwnerRead
+
+
+# Schéma de la page d'une annonce : le propriétaire porte sa réputation
+class ItemDetailRead(ItemRead):
+    owner: OwnerReputationRead
 
 # Schéma pour la mise à jour partielle (PATCH)
 class ItemUpdate(BaseModel):

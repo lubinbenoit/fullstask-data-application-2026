@@ -1,4 +1,6 @@
 # app/services/reservation.py
+from datetime import date
+
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import AccesRefuse, ConflitReservation, RessourceIntrouvable
@@ -48,4 +50,16 @@ class ReservationService:
         if reservation.statut != "active":
             raise ConflitReservation("Seule une réservation active peut être annulée")
         reservation.statut = "annulee"
+        return reservation
+
+    def cloturer(self, reservation_id: int, *, current_user_id: int) -> Reservation:
+        """Le propriétaire de l'objet déclare le prêt terminé (US-01)."""
+        reservation = self.get_or_404(reservation_id)
+        if current_user_id != reservation.item.owner_id:
+            raise AccesRefuse("Seul le propriétaire du matériel peut clôturer ce prêt")
+        if reservation.statut != "active":
+            raise ConflitReservation("Seul un prêt actif peut être clôturé")
+        if reservation.date_debut > date.today():
+            raise ConflitReservation("Ce prêt n'a pas encore commencé")
+        reservation.statut = "terminee"
         return reservation
