@@ -23,16 +23,19 @@ def create_reservation(payload: ReservationCreate, db: DbSession, current_user: 
 @router.get("", response_model=list[ReservationRead])
 def list_reservations(
     db: DbSession,
+    current_user: CurrentUser,
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=20, ge=1, le=100),
     item_id: int | None = Query(default=None, ge=1),
 ):
-    return ReservationService(db).list(skip=skip, limit=limit, item_id=item_id)
+    return ReservationService(db).list(
+        current_user_id=current_user.id, skip=skip, limit=limit, item_id=item_id
+    )
 
 
 @router.get("/{reservation_id}", response_model=ReservationRead)
-def get_reservation(db: DbSession, reservation_id: int = Path(ge=1)):
-    return ReservationService(db).get_or_404(reservation_id)
+def get_reservation(db: DbSession, current_user: CurrentUser, reservation_id: int = Path(ge=1)):
+    return ReservationService(db).consulter(reservation_id, current_user_id=current_user.id)
 
 
 @router.patch("/{reservation_id}", response_model=ReservationRead)

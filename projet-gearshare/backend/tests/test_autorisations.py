@@ -7,7 +7,7 @@
 | POST /items                            | Authentifié ; propriétaire = jeton               |
 | PUT, PATCH, DELETE /items/{id}         | Authentifié et propriétaire                      |
 | POST /reservations                     | Authentifié ; emprunteur = jeton ; pas son item  |
-| GET /reservations, GET /reservations/1 | Authentifié                                      |
+| GET /reservations, GET /reservations/1 | Emprunteur ou propriétaire de l'item (liste : filtrée sur ces deux rôles) |
 | PATCH /reservations/{id} (annulation)  | Emprunteur ou propriétaire de l'item             |
 | GET /auth/me                           | Authentifié                                      |
 """

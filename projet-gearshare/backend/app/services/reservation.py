@@ -23,8 +23,17 @@ class ReservationService:
             raise RessourceIntrouvable(f"Réservation {reservation_id} introuvable")
         return reservation
 
-    def list(self, *, skip: int = 0, limit: int = 20, item_id: int | None = None):
-        return self.repo.list(skip=skip, limit=limit, item_id=item_id)
+    def consulter(self, reservation_id: int, *, current_user_id: int) -> Reservation:
+        """Une réservation n'est visible que par son emprunteur et le propriétaire de l'objet."""
+        reservation = self.get_or_404(reservation_id)
+        if current_user_id not in (reservation.borrower_id, reservation.item.owner_id):
+            raise AccesRefuse("Vous n'avez pas accès à cette réservation")
+        return reservation
+
+    def list(self, *, current_user_id: int, skip: int = 0, limit: int = 20,
+             item_id: int | None = None) -> list[Reservation]:
+        """Seules les réservations dont l'utilisateur est l'emprunteur ou le propriétaire."""
+        return self.repo.list_concernant(current_user_id, skip=skip, limit=limit, item_id=item_id)
 
     def create(self, data: ReservationCreate, borrower_id: int) -> Reservation:
         item = self.items.get(data.item_id)

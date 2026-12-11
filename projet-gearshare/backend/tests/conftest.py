@@ -119,6 +119,16 @@ def item_velo(db: Session, alice: User) -> Item:
 
 
 @pytest.fixture
+def item_perceuse(db: Session, carol: User) -> Item:
+    """Un item qui appartient à Carol."""
+    item = Item(owner_id=carol.id, titre="Perceuse", description="Sans fil",
+                tarif_jour=Decimal("5.00"))
+    db.add(item)
+    db.flush()
+    return item
+
+
+@pytest.fixture
 def reservation_bob(client_bob: TestClient, item_velo: Item) -> dict:
     """Bob a réservé le vélo d'Alice."""
     response = client_bob.post("/reservations", json={
