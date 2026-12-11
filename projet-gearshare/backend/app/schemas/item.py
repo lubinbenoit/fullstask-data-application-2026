@@ -22,6 +22,13 @@ class ItemRead(BaseModel):
     owner: OwnerRead
 
 
+# Résumé d'un item, pour les lignes de l'historique (fiche historique)
+class ItemResumeRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    titre: str
+
+
 # Schéma de la page d'une annonce : le propriétaire porte sa réputation
 class ItemDetailRead(ItemRead):
     owner: OwnerReputationRead

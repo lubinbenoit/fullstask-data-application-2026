@@ -24,6 +24,36 @@ class ReservationRepository:
         )
         return list(self.db.scalars(stmt))
 
+    def _historique(self, statut: str | None, limit: int):
+        """Base des listes de l'historique : tri, limite, et liens chargés d'emblée (pas de N+1)."""
+        stmt = (
+            select(Reservation)
+            .options(
+                joinedload(Reservation.item).joinedload(Item.owner),
+                joinedload(Reservation.borrower),
+                joinedload(Reservation.avis),
+            )
+            .order_by(Reservation.date_debut.desc(), Reservation.id.desc())
+            .limit(limit)
+        )
+        if statut is not None:
+            stmt = stmt.where(Reservation.statut == statut)
+        return stmt
+
+    def list_emprunts(self, borrower_id: int, *, statut: str | None = None,
+                      limit: int) -> list[Reservation]:
+        stmt = self._historique(statut, limit).where(Reservation.borrower_id == borrower_id)
+        return list(self.db.scalars(stmt))
+
+    def list_prets(self, owner_id: int, *, statut: str | None = None,
+                   limit: int) -> list[Reservation]:
+        stmt = (
+            self._historique(statut, limit)
+            .join(Item, Reservation.item_id == Item.id)
+            .where(Item.owner_id == owner_id)
+        )
+        return list(self.db.scalars(stmt))
+
     def add(self, reservation: Reservation) -> Reservation:
         self.db.add(reservation)
         self.db.flush()
