@@ -3,7 +3,7 @@
 > Les sections 1 à 5 décrivent le **quoi** et le **pourquoi** ; les sections 6 à 8 le **coût** et
 > les **décisions**. Rien sur le **comment** détaillé : c'est le rôle du plan d'implémentation.
 
-**Statut** : brouillon
+**Statut** : validée
 **Auteurs** : LB, avec l'agent `fiche-feature`
 **Date** : 2026-12-11
 
