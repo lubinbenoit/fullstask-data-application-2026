@@ -2,7 +2,7 @@
 from fastapi import APIRouter, Path, Query, Response
 
 from app.api.deps import CurrentUser, DbSession
-from app.schemas.item import ItemCreate, ItemRead, ItemUpdate
+from app.schemas.item import ItemCreate, ItemDetailRead, ItemRead, ItemUpdate
 from app.services.item import ItemService
 
 router = APIRouter(prefix="/items", tags=["items"])
@@ -20,9 +20,9 @@ def list_items(
     return ItemService(db).list(skip=skip, limit=limit, search=q, available_only=disponible)
 
 
-@router.get("/{item_id}", response_model=ItemRead)
+@router.get("/{item_id}", response_model=ItemDetailRead)
 def get_item(db: DbSession, item_id: int = Path(ge=1)):
-    return ItemService(db).get_or_404(item_id)
+    return ItemService(db).get_detail(item_id)
 
 
 # --- Routes protégées ---

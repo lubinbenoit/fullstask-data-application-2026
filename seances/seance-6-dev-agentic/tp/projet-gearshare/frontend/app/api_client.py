@@ -57,6 +57,9 @@ class ApiClient:
             json={"email": email, "password": password, "display_name": display_name},
         )
 
+    def me(self, token: str | None) -> dict[str, Any]:
+        return self._send("GET", "/auth/me", token=token)
+
     # ---------- Items ----------
 
     def list_items(self, limit: int = 20) -> list[dict[str, Any]]:
@@ -92,6 +95,21 @@ class ApiClient:
     ) -> dict[str, Any]:
         return self._send(
             "PATCH", f"/reservations/{reservation_id}", token=token, json={"statut": statut}
+        )
+
+    def cloturer_reservation(self, token: str | None, reservation_id: int) -> dict[str, Any]:
+        return self._send("POST", f"/reservations/{reservation_id}/cloture", token=token)
+
+    # ---------- Avis ----------
+
+    def creer_avis(
+        self, token: str | None, reservation_id: int, note: int, commentaire: str | None
+    ) -> dict[str, Any]:
+        return self._send(
+            "POST",
+            f"/reservations/{reservation_id}/avis",
+            token=token,
+            json={"note": note, "commentaire": commentaire},
         )
 
 

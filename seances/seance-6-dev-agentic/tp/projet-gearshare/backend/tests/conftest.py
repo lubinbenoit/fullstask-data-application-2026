@@ -1,5 +1,6 @@
 # tests/conftest.py
 from collections.abc import Iterator
+from datetime import date, timedelta
 from decimal import Decimal
 
 import pytest
@@ -11,7 +12,7 @@ from app.api.deps import get_db
 from app.core.config import settings
 from app.core.security import create_access_token
 from app.main import app
-from app.models import Base, Item, User
+from app.models import Base, Item, Reservation, User
 
 
 # ---------- Base de test (séance 4) ----------
@@ -125,3 +126,24 @@ def reservation_bob(client_bob: TestClient, item_velo: Item) -> dict:
     })
     assert response.status_code == 201
     return response.json()
+
+
+@pytest.fixture
+def reservation_bob_en_cours(db: Session, item_velo: Item, bob: User) -> Reservation:
+    """Bob emprunte le vélo d'Alice : prêt commencé il y a 2 jours, fin dans 3 jours."""
+    aujourd_hui = date.today()
+    reservation = Reservation(
+        item_id=item_velo.id, borrower_id=bob.id, statut="active",
+        date_debut=aujourd_hui - timedelta(days=2), date_fin=aujourd_hui + timedelta(days=3),
+    )
+    db.add(reservation)
+    db.flush()
+    return reservation
+
+
+@pytest.fixture
+def pret_bob_termine(db: Session, reservation_bob_en_cours: Reservation) -> Reservation:
+    """Le prêt du vélo d'Alice à Bob, clôturé : Bob peut le noter."""
+    reservation_bob_en_cours.statut = "terminee"
+    db.flush()
+    return reservation_bob_en_cours

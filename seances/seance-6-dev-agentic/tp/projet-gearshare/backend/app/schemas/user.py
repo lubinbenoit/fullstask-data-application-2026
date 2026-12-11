@@ -8,6 +8,12 @@ class OwnerRead(BaseModel):
     display_name: str
 
 
+class OwnerReputationRead(OwnerRead):
+    """Le propriétaire d'une annonce, avec sa réputation (fiche avis, US-03)."""
+    note_moyenne: float | None   # arrondie à une décimale ; None tant qu'il n'a aucun avis
+    nb_avis: int
+
+
 class UserCreate(BaseModel):
     email: EmailStr
     password: str = Field(min_length=12, max_length=128)
