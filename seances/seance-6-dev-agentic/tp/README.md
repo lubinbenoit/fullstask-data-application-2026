@@ -288,10 +288,46 @@ C'est exactement la limite de cette revue. Pour une vraie revue à contexte vier
 
 ## Étape 7 — La recette (à terminer chez vous)
 
-- [ ] `grep -rn "test_ac_" backend/tests` retrouve un test pour chaque ligne du tableau de
+- [OK] `grep -rn "test_ac_" backend/tests` retrouve un test pour chaque ligne du tableau de
   traçabilité.
-- [ ] `docker compose run --rm backend pytest` passe intégralement.
-- [ ] Vous avez joué la recette manuelle du plan dans le navigateur : clôturer un prêt en tant que
+
+Chaque critère a son test, on retrouve les tests pour chaque critères du tableau traçabilité de `docs/features/avis/plan.md`.
+
+```powershell
+PS C:\Users\lubin\Documents\Git\fullstack-data-application-2026\seances\seance-6-dev-agentic\tp\projet-gearshare> Select-String -Path backend\tests\*.py -Pattern "def test_ac_"
+
+backend\tests\test_ac_01_cloture.py:22:def test_ac_01_1_proprietaire_cloture_pret_actif(
+backend\tests\test_ac_01_cloture.py:32:def test_ac_01_2_cloture_avant_date_de_fin_acceptee(
+backend\tests\test_ac_01_cloture.py:42:def test_ac_01_3_anonyme_ne_peut_pas_cloturer(
+backend\tests\test_ac_01_cloture.py:52:def test_ac_01_4_emprunteur_ne_peut_pas_cloturer(
+backend\tests\test_ac_01_cloture.py:61:def test_ac_01_5_tiers_ne_peut_pas_cloturer(
+backend\tests\test_ac_01_cloture.py:71:def test_ac_01_6_reservation_annulee_ou_terminee_non_cloturable(
+backend\tests\test_ac_01_cloture.py:83:def test_ac_01_7_reservation_inexistante_introuvable(client_alice: TestClient) -> None:
+backend\tests\test_ac_01_cloture.py:87:def test_ac_01_8_pret_pas_commence_non_cloturable(
+backend\tests\test_ac_02_avis.py:24:def test_ac_02_1_emprunteur_laisse_avis_avec_commentaire(
+backend\tests\test_ac_02_avis.py:37:def test_ac_02_2_avis_sans_commentaire(
+backend\tests\test_ac_02_avis.py:47:def test_ac_02_3_anonyme_ne_peut_pas_laisser_avis(
+backend\tests\test_ac_02_avis.py:58:def test_ac_02_4_preteur_ou_tiers_ne_peut_pas_laisser_avis(
+backend\tests\test_ac_02_avis.py:70:def test_ac_02_5_pret_actif_ou_annule_non_notable(
+backend\tests\test_ac_02_avis.py:82:def test_ac_02_6_avis_en_double_refuse(
+backend\tests\test_ac_02_avis.py:95:def test_ac_02_7_note_hors_bornes_refusee(
+backend\tests\test_ac_02_avis.py:104:def test_ac_02_8_commentaire_trop_long_refuse(
+backend\tests\test_ac_02_avis.py:113:def test_ac_02_9_reservation_inexistante_introuvable(client_bob: TestClient) -> None:
+backend\tests\test_ac_03_reputation.py:44:def test_ac_03_1_moyenne_et_nombre_toutes_annonces(
+backend\tests\test_ac_03_reputation.py:52:def test_ac_03_2_reputation_visible_anonyme(
+backend\tests\test_ac_03_reputation.py:61:def test_ac_03_3_sans_avis_pas_de_note(client: TestClient, item_velo: Item) -> None:
+backend\tests\test_ac_03_reputation.py:65:def test_ac_03_4_nom_auteur_absent(
+backend\tests\test_ac_03_reputation.py:75:def test_ac_03_5_annonce_inexistante_introuvable(client: TestClient) -> None:
+```
+
+- [OK] `docker compose run --rm backend pytest` passe intégralement.
+
+```powershell
+135 passed, 2 warnings in 7.20s
+```
+
+
+- [OK] Vous avez joué la recette manuelle du plan dans le navigateur : clôturer un prêt en tant que
   prêteur, laisser un avis en tant qu'emprunteur, voir la moyenne sur l'annonce, et constater les
   messages d'erreur sur un second avis.
 
