@@ -261,12 +261,28 @@ branche `feature/avis`.
 Pour chaque défaut remonté, décidez : corriger, ou écarter avec une raison. Puis relisez
 vous-même le diff complet.
 
+Proposition |	Raison
+| --- | --- |
+1	Corriger | Un faux message d'erreur peut masquer un vrai bug. La correction tient en 3 lignes.
+2	Corriger | Un validateur de 3 lignes, plus un test.
+3	Écarter	| La règle est déjà garantie par la base, et cette garantie est testée.
+4	Écarter	| Volumes faibles ; à noter pour plus tard.
+5	Écarter	| Choix assumé dans le plan, et localisé.
+6	Écarter	| Fenêtre d'une heure la nuit ; à documenter.
+7	Écarter	| Il faut trafiquer le formulaire à la main pour le déclencher, et le refus a bien lieu.
+
 Faites enfin l'exercice de la séance 2 sur trois tests de votre choix : cassez volontairement la
 règle protégée (retirez le contrôle de l'emprunteur, retirez la contrainte `UNIQUE`…), relancez.
 Le test doit passer au rouge. Restaurez.
 
 **Vérifiez votre compréhension** : pourquoi le relecteur travaille-t-il dans une conversation
 neuve, et non dans celle où le code a été écrit ?
+
+Parce qu'un agent qui a écrit le code en partage les hypothèses. Il « sait » ce que le code est censé faire, et lit ce qu'il a voulu écrire plutôt que ce qui est écrit. Une conversation neuve l'oblige à juger le code uniquement sur ce qui est dans le dépôt : la fiche, le plan, le diff, les tests.
+
+Le contexte est aussi déjà chargé de toute l'implémentation : un relecteur dans la même conversation aurait moins de place pour bien lire, et serait moins précis.
+
+C'est exactement la limite de cette revue. Pour une vraie revue à contexte vierge, lancez aussi votre agent relecteur Copilot dans une nouvelle conversation, et comparez ce qu'il trouve avec cette liste.
 
 ---
 
