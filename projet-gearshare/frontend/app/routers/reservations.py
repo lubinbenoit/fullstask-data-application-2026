@@ -7,8 +7,35 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from app.api_client import ApiError, api_client
 from app.auth import Token
 from app.routers.items import render_item_detail
+from app.templating import templates
 
 router = APIRouter()
+
+# Filtres de l'historique : (valeur envoyée au backend, libellé). None = « Toutes ».
+FILTRES = [(None, "Toutes"), ("active", "Actives"), ("terminee", "Terminées"),
+           ("annulee", "Annulées")]
+LIBELLES_STATUT = {"active": "Active", "terminee": "Terminée", "annulee": "Annulée"}
+
+
+@router.get("/mes-reservations", response_class=HTMLResponse)
+def mes_reservations_page(request: Request, token: Token, statut: str | None = None):
+    """Historique : mes emprunts et mes prêts (fiche historique). Lecture seule."""
+    contexte = {"filtres": FILTRES, "statut": statut, "libelles": LIBELLES_STATUT}
+    try:
+        historique = api_client.historique(token, statut)
+    except ApiError as exc:
+        # 401 -> gestionnaire global : connexion, puis retour ici (suivant=/mes-reservations).
+        if exc.status_code != 422:
+            raise
+        return templates.TemplateResponse(
+            request, "reservations/historique.html",
+            {**contexte, "historique": None, "erreur": "Filtre inconnu"},
+            status_code=422,
+        )
+    return templates.TemplateResponse(
+        request, "reservations/historique.html",
+        {**contexte, "historique": historique, "erreur": None},
+    )
 
 
 @router.post("/items/{item_id}/reservations", response_class=HTMLResponse)
