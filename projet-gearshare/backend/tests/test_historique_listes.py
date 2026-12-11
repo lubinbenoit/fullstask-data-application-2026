@@ -176,17 +176,54 @@ def _compter_requetes(engine: Engine, db: Session, client: TestClient) -> int:
     return len(requetes)
 
 
+def _peupler(db: Session, bob: User, item_velo: Item, creer_reservation,
+             de: int, a: int) -> None:
+    """Chaque ligne a son propre objet, son propre prêteur et son propre emprunteur :
+    sans chargement anticipé, chacun coûterait une requête (revue, défaut 1)."""
+    for k in range(de, a):
+        preteur = User(email=f"preteur{k}@exemple.fr", display_name=f"Prêteur {k}",
+                       password_hash="x")
+        emprunteur = User(email=f"emprunteur{k}@exemple.fr", display_name=f"Emprunteur {k}",
+                          password_hash="x")
+        db.add_all([preteur, emprunteur])
+        db.flush()
+        objet = Item(owner_id=preteur.id, titre=f"Objet {k}", tarif_jour=1)
+        db.add(objet)
+        db.flush()
+        # un emprunt de Bob chez un prêteur différent, un prêt d'Alice à un emprunteur différent
+        creer_reservation(objet, bob, _jours(-100 + 3 * k), statut="terminee", avec_avis=True)
+        creer_reservation(item_velo, emprunteur, _jours(-100 + 3 * k), statut="terminee",
+                          avec_avis=True)
+
+
 @pytest.mark.parametrize("qui", ["bob", "alice"])
 def test_historique_nombre_de_requetes_constant(
     request, qui: str, engine: Engine, db: Session,
     bob: User, item_velo: Item, creer_reservation,
 ) -> None:
     client: TestClient = request.getfixturevalue(f"client_{qui}")
-    creer_reservation(item_velo, bob, _jours(-40), statut="terminee", avec_avis=True)
+    _peupler(db, bob, item_velo, creer_reservation, 0, 1)
     avec_une = _compter_requetes(engine, db, client)
 
-    for i in range(9):
-        creer_reservation(item_velo, bob, _jours(-30 + 3 * i), statut="terminee", avec_avis=True)
+    _peupler(db, bob, item_velo, creer_reservation, 1, 10)
     avec_dix = _compter_requetes(engine, db, client)
 
     assert avec_dix == avec_une
+
+
+# ---------- Tri : départage de deux réservations qui commencent le même jour ----------
+
+def test_historique_meme_date_de_debut_la_plus_recente_en_premier(
+    client_alice: TestClient, alice: User, bob: User, item_velo: Item, item_perceuse: Item,
+    creer_reservation,
+) -> None:
+    # Alice emprunte deux fois la perceuse et prête deux fois son vélo, à la même date
+    emprunt_1 = creer_reservation(item_perceuse, alice, _jours(5), _jours(6))
+    emprunt_2 = creer_reservation(item_perceuse, alice, _jours(5), _jours(8))
+    pret_1 = creer_reservation(item_velo, bob, _jours(5), _jours(6))
+    pret_2 = creer_reservation(item_velo, bob, _jours(5), _jours(8))
+
+    historique = _historique(client_alice)
+
+    assert [e["id"] for e in historique["emprunts"]] == [emprunt_2.id, emprunt_1.id]
+    assert [p["id"] for p in historique["prets"]] == [pret_2.id, pret_1.id]

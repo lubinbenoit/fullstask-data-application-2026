@@ -25,7 +25,8 @@ def _historique(client: TestClient, **params) -> dict:
 def bob_dans_les_trois_statuts(
     bob: User, carol: User, item_velo: Item, creer_reservation, db
 ) -> None:
-    """Bob emprunte le vélo dans les trois statuts, et prête son marteau à Carol de même."""
+    """Bob emprunte le vélo dans les trois statuts, et prête son marteau à Carol de même
+    (deux réservations par statut de chaque côté, pour vérifier le tri après filtre)."""
     marteau = Item(owner_id=bob.id, titre="Marteau", tarif_jour=1)
     db.add(marteau)
     db.flush()
@@ -33,6 +34,7 @@ def bob_dans_les_trois_statuts(
         creer_reservation(item_velo, bob, _jours(10 * i), statut=statut)
         creer_reservation(item_velo, bob, _jours(10 * i + 3), statut=statut)
         creer_reservation(marteau, carol, _jours(10 * i), statut=statut)
+        creer_reservation(marteau, carol, _jours(10 * i + 3), statut=statut)
 
 
 def test_ac_04_1_sans_filtre_tous_les_statuts(
@@ -51,10 +53,12 @@ def test_ac_04_2_filtre_terminees_dans_les_deux_listes(
 
     assert len(historique["emprunts"]) == 2
     assert {e["statut"] for e in historique["emprunts"]} == {"terminee"}
-    assert len(historique["prets"]) == 1
+    assert len(historique["prets"]) == 2
     assert {p["statut"] for p in historique["prets"]} == {"terminee"}
-    debuts = [e["date_debut"] for e in historique["emprunts"]]
-    assert debuts == sorted(debuts, reverse=True)   # toujours du plus récent au plus ancien
+    # toujours du plus récent au plus ancien, dans les deux listes
+    for liste in ("emprunts", "prets"):
+        debuts = [r["date_debut"] for r in historique[liste]]
+        assert debuts[0] > debuts[1], liste
 
 
 def test_ac_04_3_filtre_sans_resultat_listes_vides(
@@ -123,3 +127,6 @@ def test_ac_04_5_statut_inconnu_refuse(
     assert response.status_code == 422
     assert "emprunts" not in response.json()
     assert "prets" not in response.json()
+    # aucune donnée de réservation dans la réponse (ni objet, ni date)
+    assert "Vélo" not in response.text
+    assert _jours(5).isoformat() not in response.text

@@ -189,6 +189,9 @@ Une étape correspond à un commit. La fiche ne signale aucun prérequis bloquan
   - Le titre de section devient « Réservations » pour le propriétaire, « Vos réservations » pour un autre utilisateur connecté.
   - Le texte de liste vide est « Aucune réservation pour le moment. » pour le propriétaire, et « Vous n'avez aucune réservation sur cet objet. » pour un autre utilisateur connecté. Formulation validée.
   - Les boutons existants (Annuler, Clôturer, Laisser un avis) ne changent pas.
+  - **Ajout après la revue** (défaut 5, consigné le 2026-12-11) : pour un visiteur non
+    connecté, « Connectez-vous pour voir les réservations » devient « … pour voir **vos**
+    réservations », puisqu'il ne verra que les siennes une fois connecté.
 - **Tests à écrire** : aucun test automatique, car le frontend n'a pas de suite de tests (décision : pas de tests frontend dans cette feature). Les données sont déjà prouvées par `test_ac_03_4`, `test_ac_03_5` et `test_ac_03_6` (étape 1). Le reste passe par la recette manuelle, points 6 à 8.
 - **Critères d'acceptation couverts** : affichage de AC-03.4, AC-03.5 et AC-03.6.
 - **Vérification** :

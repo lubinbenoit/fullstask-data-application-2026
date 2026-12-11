@@ -50,7 +50,7 @@ class _LigneHistorique(BaseModel):
     item: ItemResumeRead
     date_debut: date
     date_fin: date
-    statut: str
+    statut: StatutReservation
 
 
 class EmpruntRead(_LigneHistorique):
