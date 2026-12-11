@@ -16,6 +16,7 @@ Il contient deux choses :
 | `projet-gearshare/` | **Le projet évalué.** Backend FastAPI, frontend FastAPI + Jinja2, PostgreSQL, Docker Compose. |
 | `projet-gearshare/AGENTS.md` | Le contexte du projet pour l'agent de code : stack, conventions, interdits. |
 | `projet-gearshare/.github/` | Le skill `fiche-feature` et les agents `planificateur` et `relecteur`. |
+| `projet-gearshare/CLAUDE.md`, `projet-gearshare/.claude/` | La même configuration pour Claude Code (importe `AGENTS.md`, renvoie vers les fichiers de `.github/`). |
 | `projet-gearshare/docs/templates/` | Les gabarits de fiche feature et de plan d'implémentation. |
 | `projet-gearshare/docs/features/<feature>/` | Pour chaque feature : `fiche.md` puis `plan.md`, validés avant l'implémentation. |
 | `seances/seance-N-*/` | Le cours et le TP de chaque séance. Les dossiers `tp/` sont des **instantanés figés** : on n'y touche plus. |
