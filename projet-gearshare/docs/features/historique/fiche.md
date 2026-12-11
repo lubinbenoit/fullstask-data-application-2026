@@ -150,14 +150,49 @@ AC-03.7  Given un visiteur non connecté
          Then  il lui est demandé de se connecter, et aucune réservation n'est donnée
 ```
 
+### US-04 — Filtrer mon historique
+
+En tant qu'utilisateur, je veux filtrer mon historique par statut afin de retrouver vite les
+prêts en cours, terminés ou annulés quand la liste s'allonge.
+
+```text
+AC-04.1  Given un utilisateur ouvre « Mes réservations » sans choisir de filtre
+         When  la page s'affiche
+         Then  le filtre est sur « Toutes » et les réservations de tous les statuts figurent
+
+AC-04.2  Given Bob a des emprunts actifs, terminés et annulés, et des prêts dans les trois statuts
+         When  Bob choisit le filtre « Terminées »
+         Then  seules les réservations terminées figurent, dans « Mes emprunts » comme dans
+               « Mes prêts », toujours de la plus récente à la plus ancienne
+         And   le filtre choisi reste affiché comme sélectionné
+
+AC-04.3  Given Bob n'a aucune réservation annulée
+         When  Bob choisit le filtre « Annulées »
+         Then  chaque liste affiche « Aucune réservation avec ce statut. »
+
+AC-04.4  Given Bob a fait 60 emprunts
+         When  Bob ouvre « Mes réservations »
+         Then  seuls ses 50 emprunts les plus récents figurent dans « Mes emprunts »
+         And   la page indique que seules les 50 plus récentes sont affichées
+         (la même limite s'applique à « Mes prêts », et après un filtre, aux 50 plus récentes
+         parmi les réservations filtrées)
+
+AC-04.5  Given un utilisateur modifie l'adresse de la page pour demander un statut qui
+               n'existe pas
+         When  la page s'affiche
+         Then  le filtre est refusé avec le message « Filtre inconnu », et aucune
+               réservation d'un autre utilisateur n'est donnée
+```
+
 ## 5. Hors périmètre
 
 Cette version ne fait **pas**, volontairement :
 
 - les actions directement depuis l'historique (annuler, clôturer, laisser un avis) : la page est
   en lecture seule, chaque ligne renvoie vers l'annonce où se trouvent les boutons ;
-- le filtre par statut et la recherche dans l'historique ;
-- la pagination avancée (numéros de page, « charger plus ») ;
+- la recherche dans l'historique (par objet, par personne, par date) ;
+- la pagination : au-delà des 50 réservations les plus récentes de chaque liste, les plus
+  anciennes ne sont pas consultables dans cette version ;
 - l'export (CSV, PDF) ;
 - les statistiques (nombre de prêts, montants) ;
 - les notifications (prêt à clôturer, avis à laisser) ;
@@ -172,9 +207,9 @@ Cette version ne fait **pas**, volontairement :
 |---|---|
 | Base de données (tables, contraintes, migration) | **Aucune table ni migration.** Les réservations portent déjà l'emprunteur et l'objet, l'objet porte son propriétaire, et les index sur `reservations.borrower_id`, `reservations.item_id` et `items.owner_id` existent déjà. |
 | Modèle métier (règles, où elles sont vérifiées) | Une règle de visibilité, dans les services : une réservation n'est visible que par son emprunteur et par le propriétaire de l'objet. Deux indicateurs calculés à la lecture : « à clôturer » (active et commencée, même règle que la clôture des avis) et « avis à laisser » (terminée, sans avis). |
-| API (routes, codes de statut) | Une lecture « mes réservations » de l'utilisateur connecté, séparant emprunts et prêts, enrichie de ce que la lecture actuelle ne renvoie pas : le titre de l'objet et le nom de l'autre partie. La consultation d'une réservation par un tiers devient un refus (accès refusé). La liste existante, filtrée ou non par objet, ne renvoie plus que les réservations de l'utilisateur. |
+| API (routes, codes de statut) | Une lecture « mes réservations » de l'utilisateur connecté, séparant emprunts et prêts, enrichie de ce que la lecture actuelle ne renvoie pas : le titre de l'objet et le nom de l'autre partie ; filtrable par statut, limitée aux 50 plus récentes de chaque liste. La consultation d'une réservation par un tiers devient un refus (accès refusé). La liste existante, filtrée ou non par objet, ne renvoie plus que les réservations de l'utilisateur. |
 | Autorisation (qui a le droit de quoi) | Historique : utilisateur connecté, sur ses seules réservations. Consultation d'une réservation : emprunteur ou propriétaire de l'objet. L'identité vient toujours du jeton. Les actions existantes (annuler, clôturer, avis) ne changent pas. |
-| Frontend (écrans, formulaires) | Une nouvelle page « Mes réservations » avec deux listes et des messages de liste vide ; un lien dans la barre de navigation, pour les seuls utilisateurs connectés ; redirection vers la connexion pour un visiteur. La page d'une annonce n'affiche plus que les réservations que le backend renvoie, avec un texte adapté pour un tiers. |
+| Frontend (écrans, formulaires) | Une nouvelle page « Mes réservations » avec un filtre par statut (Toutes, Actives, Terminées, Annulées), deux listes, des messages de liste vide et la mention de la limite de 50 ; un lien dans la barre de navigation, pour les seuls utilisateurs connectés ; redirection vers la connexion pour un visiteur. La page d'une annonce n'affiche plus que les réservations que le backend renvoie, avec un texte adapté pour un tiers. |
 | Prérequis absents de l'existant | Aucun bloquant. À noter : la lecture actuelle d'une réservation ne renvoie ni le titre de l'objet ni le nom de l'emprunteur ou du prêteur, et rien ne permet de lister les réservations d'un utilisateur ; ces deux manques font partie de la feature. |
 
 ### 6.2. Risques
@@ -203,30 +238,30 @@ Une ligne par choix structurant. La colonne « Décision » est remplie par vous
 
 | Question | Option A | Option B | Décision et raison |
 |---|---|---|---|
-| Comment présenter l'historique ? | Deux listes : « Mes emprunts » et « Mes prêts » | Une seule liste, avec mon rôle sur chaque ligne | |
-| Peut-on agir depuis l'historique ? | Non, lecture seule ; chaque ligne renvoie vers l'annonce | Oui, annuler / clôturer / laisser un avis sur la ligne | |
-| Quelles réservations afficher ? | Toutes, triées de la plus récente à la plus ancienne | Toutes, avec un filtre par statut | |
-| Que voit un tiers qui demande la réservation d'un autre ? | Un refus explicite (« vous n'avez pas accès ») | Rien, comme si elle n'existait pas | |
-| Que voit un tiers sur l'annonce d'un objet ? | Aucune réservation | Les créneaux occupés, sans le nom de l'emprunteur | |
-| Signaler ce qui attend une action ? | Oui : « à clôturer », « avis à laisser » | Non, la page liste seulement | |
-| Indicateurs « à clôturer » / « avis à laisser » | Calculés à la lecture | Stockés et mis à jour | |
+| Comment présenter l'historique ? | Deux listes : « Mes emprunts » et « Mes prêts » | Une seule liste, avec mon rôle sur chaque ligne | **A** : les deux rôles n'appellent pas les mêmes actions (clôturer d'un côté, noter de l'autre). |
+| Peut-on agir depuis l'historique ? | Non, lecture seule ; chaque ligne renvoie vers l'annonce | Oui, annuler / clôturer / laisser un avis sur la ligne | **A** : les boutons existent déjà sur l'annonce ; pas de deuxième chemin d'écriture à sécuriser. |
+| Quelles réservations afficher ? | Toutes, triées de la plus récente à la plus ancienne | Toutes, avec un filtre par statut | **A et B** : tri du plus récent au plus ancien, et filtre Toutes / Actives / Terminées / Annulées (US-04). |
+| Que voit un tiers qui demande la réservation d'un autre ? | Un refus explicite (« vous n'avez pas accès ») | Rien, comme si elle n'existait pas | **A** : cohérent avec les autres refus du projet (accès refusé). |
+| Que voit un tiers sur l'annonce d'un objet ? | Aucune réservation | Les créneaux occupés, sans le nom de l'emprunteur | **A** : la disponibilité sur un créneau sera couverte par la feature « recherche par créneau ». |
+| Signaler ce qui attend une action ? | Oui : « à clôturer », « avis à laisser » | Non, la page liste seulement | **A** : c'est la moitié du problème posé en section 1. |
+| Indicateurs « à clôturer » / « avis à laisser » | Calculés à la lecture | Stockés et mis à jour | **A** : aucune donnée dupliquée à maintenir. |
 
 ## 8. MVP et itérations suivantes
 
 - **MVP** : US-01 (voir mes emprunts), US-02 (voir mes prêts), US-03 (protéger la confidentialité
-  des réservations).
-- **V2** : filtre par statut ; actions directement depuis l'historique ; pagination.
+  des réservations), US-04 (filtrer mon historique, limité aux 50 plus récentes).
+- **V2** : pagination ; actions directement depuis l'historique ; recherche dans l'historique.
 - **Plus tard / backlog** : export ; statistiques ; notifications de prêts à clôturer et d'avis à
   laisser ; créneaux occupés visibles par un tiers (selon ce que donnera la recherche par
   créneau).
 
 ## 9. Questions ouvertes
 
-- **Nombre de lignes** : l'historique affiche-t-il **toutes** les réservations de l'utilisateur,
-  ou seulement les N plus récentes (par exemple 50) tant que la pagination est hors périmètre ?
-- **Nom affiché de l'autre partie** : le nom d'affichage (`display_name`) suffit-il ? Je propose
-  oui, jamais l'adresse e-mail.
-- **Retour après connexion** (AC-01.5) : la connexion sait déjà renvoyer vers une page demandée ;
-  je propose de réutiliser ce mécanisme. À confirmer.
-- **Points à trancher** : la colonne « Décision » de la section 7. Vos réponses en séance
-  correspondent à l'option A partout ; il reste à les reporter avec leur raison.
+Toutes tranchées le 2026-12-11 :
+
+- **Nombre de lignes** : tant que la pagination est hors périmètre, les 50 plus récentes de
+  chaque liste (AC-04.4).
+- **Nom affiché de l'autre partie** : le nom d'affichage (`display_name`), jamais l'adresse
+  e-mail.
+- **Retour après connexion** (AC-01.5) : on réutilise le mécanisme de redirection existant de la
+  page de connexion.
