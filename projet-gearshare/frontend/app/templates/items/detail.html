@@ -24,9 +24,12 @@
   <div class="alerte alerte-{{ message[0] }}">{{ message[1] }}</div>
 {% endif %}
 
-<h2>Réservations</h2>
+{# Affichage seulement : le backend ne renvoie déjà que les réservations dont on est
+   l'emprunteur ou le propriétaire de l'objet (fiche historique, US-03). #}
+{% set est_proprietaire = utilisateur and utilisateur.id == item.owner.id %}
+<h2>{{ "Réservations" if est_proprietaire or reservations is none else "Vos réservations" }}</h2>
 {% if reservations is none %}
-  <p><a href="/connexion?suivant=/items/{{ item.id }}">Connectez-vous</a> pour voir les réservations.</p>
+  <p><a href="/connexion?suivant=/items/{{ item.id }}">Connectez-vous</a> pour voir vos réservations.</p>
 {% elif reservations %}
   <table>
     <thead>
@@ -39,7 +42,6 @@
           <td>{{ r.date_fin }}</td>
           <td>{{ r.statut }}</td>
           <td>
-            {% set est_proprietaire = utilisateur and utilisateur.id == item.owner.id %}
             {% if r.statut == "active" %}
               <form method="post" action="/reservations/{{ r.id }}">
                 <input type="hidden" name="statut" value="annulee">
@@ -55,7 +57,7 @@
             {% elif r.statut == "terminee" and r.a_un_avis %}
               Avis déposé
             {% elif r.statut == "terminee" and not est_proprietaire %}
-              {# Affiché à tout non-propriétaire connecté : le backend vérifie que c'est l'emprunteur. #}
+              {# Seul l'emprunteur reçoit cette réservation ; le backend vérifie de toute façon. #}
               <form method="post" action="/reservations/{{ r.id }}/avis" class="form-avis">
                 <input type="hidden" name="item_id" value="{{ item.id }}">
                 <label>Note
@@ -74,8 +76,10 @@
       {% endfor %}
     </tbody>
   </table>
-{% else %}
+{% elif est_proprietaire %}
   <p>Aucune réservation pour le moment.</p>
+{% else %}
+  <p>Vous n'avez aucune réservation sur cet objet.</p>
 {% endif %}
 
 <h2>Réserver</h2>

@@ -12,7 +12,7 @@ from app.api.deps import get_db
 from app.core.config import settings
 from app.core.security import create_access_token
 from app.main import app
-from app.models import Base, Item, Reservation, User
+from app.models import Avis, Base, Item, Reservation, User
 
 
 # ---------- Base de test (séance 4) ----------
@@ -119,6 +119,16 @@ def item_velo(db: Session, alice: User) -> Item:
 
 
 @pytest.fixture
+def item_perceuse(db: Session, carol: User) -> Item:
+    """Un item qui appartient à Carol."""
+    item = Item(owner_id=carol.id, titre="Perceuse", description="Sans fil",
+                tarif_jour=Decimal("5.00"))
+    db.add(item)
+    db.flush()
+    return item
+
+
+@pytest.fixture
 def reservation_bob(client_bob: TestClient, item_velo: Item) -> dict:
     """Bob a réservé le vélo d'Alice."""
     response = client_bob.post("/reservations", json={
@@ -147,3 +157,22 @@ def pret_bob_termine(db: Session, reservation_bob_en_cours: Reservation) -> Rese
     reservation_bob_en_cours.statut = "terminee"
     db.flush()
     return reservation_bob_en_cours
+
+
+@pytest.fixture
+def creer_reservation(db: Session):
+    """Fabrique : écrit une réservation directement en base (sans passer par l'API)."""
+    def _creer(item: Item, emprunteur: User, debut: date, fin: date | None = None,
+               statut: str = "active", avec_avis: bool = False) -> Reservation:
+        reservation = Reservation(
+            item_id=item.id, borrower_id=emprunteur.id, statut=statut,
+            date_debut=debut, date_fin=fin or debut + timedelta(days=1),
+        )
+        db.add(reservation)
+        db.flush()
+        if avec_avis:
+            db.add(Avis(reservation_id=reservation.id, note=4))
+            db.flush()
+            db.expire(reservation, ["avis"])
+        return reservation
+    return _creer

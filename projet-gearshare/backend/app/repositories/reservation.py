@@ -1,9 +1,10 @@
 # app/repositories/reservation.py
 from datetime import date
 
-from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy import or_, select
+from sqlalchemy.orm import Session, joinedload
 
+from app.models.item import Item
 from app.models.reservation import Reservation
 
 
@@ -23,15 +24,56 @@ class ReservationRepository:
         )
         return list(self.db.scalars(stmt))
 
+    def _historique(self, statut: str | None, limit: int):
+        """Base des listes de l'historique : tri, limite, et liens chargés d'emblée (pas de N+1)."""
+        stmt = (
+            select(Reservation)
+            .options(
+                joinedload(Reservation.item).joinedload(Item.owner),
+                joinedload(Reservation.borrower),
+                joinedload(Reservation.avis),
+            )
+            .order_by(Reservation.date_debut.desc(), Reservation.id.desc())
+            .limit(limit)
+        )
+        if statut is not None:
+            stmt = stmt.where(Reservation.statut == statut)
+        return stmt
+
+    def list_emprunts(self, borrower_id: int, *, statut: str | None = None,
+                      limit: int) -> list[Reservation]:
+        stmt = self._historique(statut, limit).where(Reservation.borrower_id == borrower_id)
+        return list(self.db.scalars(stmt))
+
+    def list_prets(self, owner_id: int, *, statut: str | None = None,
+                   limit: int) -> list[Reservation]:
+        stmt = (
+            self._historique(statut, limit)
+            .join(Item, Reservation.item_id == Item.id)
+            .where(Item.owner_id == owner_id)
+        )
+        return list(self.db.scalars(stmt))
+
     def add(self, reservation: Reservation) -> Reservation:
         self.db.add(reservation)
         self.db.flush()
         self.db.refresh(reservation)
         return reservation
-    
-    def list(self, *, skip: int = 0, limit: int = 20,
-             item_id: int | None = None) -> list[Reservation]:
-        stmt = select(Reservation).order_by(Reservation.id).offset(skip).limit(limit)
+
+    # Pas de lecture « toutes les réservations » : chaque liste est restreinte à un
+    # utilisateur, pour qu'aucun appel ne puisse exposer les réservations d'autrui.
+    def list_concernant(self, user_id: int, *, skip: int = 0, limit: int = 20,
+                        item_id: int | None = None) -> list[Reservation]:
+        """Réservations dont `user_id` est l'emprunteur ou le propriétaire de l'objet."""
+        stmt = (
+            select(Reservation)
+            .join(Item, Reservation.item_id == Item.id)
+            .where(or_(Reservation.borrower_id == user_id, Item.owner_id == user_id))
+            .options(joinedload(Reservation.avis))
+            .order_by(Reservation.id)
+            .offset(skip)
+            .limit(limit)
+        )
         if item_id is not None:
             stmt = stmt.where(Reservation.item_id == item_id)
         return list(self.db.scalars(stmt))

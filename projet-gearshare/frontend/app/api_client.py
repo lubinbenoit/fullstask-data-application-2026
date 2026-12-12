@@ -87,6 +87,11 @@ class ApiClient:
             },
         )
 
+    def historique(self, token: str | None, statut: str | None = None) -> dict[str, Any]:
+        # statut transmis tel quel : c'est le backend qui le valide (422 si inconnu)
+        params = {"statut": statut} if statut is not None else {}
+        return self._send("GET", "/reservations/historique", token=token, params=params)
+
     def list_reservations(self, token: str | None, item_id: int) -> list[dict[str, Any]]:
         return self._send("GET", "/reservations", token=token, params={"item_id": item_id})
 

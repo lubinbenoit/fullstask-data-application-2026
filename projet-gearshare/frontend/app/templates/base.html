@@ -15,6 +15,7 @@
       <span class="nav-compte">
         {# Affichage seulement : un cookie présent ne prouve pas que le jeton est valide. #}
         {% if request.cookies.get("access_token") %}
+          <a href="/mes-reservations">Mes réservations</a>
           <form method="post" action="/deconnexion">
             <button type="submit">Se déconnecter</button>
           </form>

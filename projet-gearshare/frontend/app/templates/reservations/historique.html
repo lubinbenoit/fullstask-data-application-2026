@@ -1,0 +1,83 @@
+{# app/templates/reservations/historique.html — fiche historique, US-01, US-02, US-04 #}
+{% extends "base.html" %}
+
+{% block title %}Mes réservations — GearShare{% endblock %}
+
+{% macro liste_vide(message_sans_filtre) %}
+  <p>{{ "Aucune réservation avec ce statut." if statut else message_sans_filtre }}</p>
+{% endmacro %}
+
+{% macro mention_limite(tronquee) %}
+  {% if tronquee %}
+    <p class="limite">Seules les {{ historique.limite }} réservations les plus récentes sont affichées.</p>
+  {% endif %}
+{% endmacro %}
+
+{% block content %}
+<h1>Mes réservations</h1>
+
+<nav class="filtres" aria-label="Filtrer par statut">
+  Afficher :
+  {% for valeur, libelle in filtres %}
+    {% if valeur == statut %}
+      <strong aria-current="page">{{ libelle }}</strong>
+    {% else %}
+      <a href="/mes-reservations{{ '?statut=' ~ valeur if valeur else '' }}">{{ libelle }}</a>
+    {% endif %}
+  {% endfor %}
+</nav>
+
+{% if erreur %}
+  <div class="alerte alerte-erreur">{{ erreur }}</div>
+{% else %}
+
+<h2>Mes emprunts</h2>
+{% if historique.emprunts %}
+  <table>
+    <thead>
+      <tr><th>Objet</th><th>Du</th><th>Au</th><th>Statut</th><th>Prêteur</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for r in historique.emprunts %}
+        <tr>
+          <td><a href="/items/{{ r.item.id }}">{{ r.item.titre }}</a></td>
+          <td>{{ r.date_debut }}</td>
+          <td>{{ r.date_fin }}</td>
+          <td>{{ libelles.get(r.statut, r.statut) }}</td>
+          <td>{{ r.preteur.display_name }}</td>
+          <td>{% if r.avis_a_laisser %}<strong>Avis à laisser</strong>{% endif %}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {{ mention_limite(historique.emprunts_tronques) }}
+{% else %}
+  {{ liste_vide("Vous n'avez encore rien emprunté.") }}
+{% endif %}
+
+<h2>Mes prêts</h2>
+{% if historique.prets %}
+  <table>
+    <thead>
+      <tr><th>Objet</th><th>Du</th><th>Au</th><th>Statut</th><th>Emprunteur</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for r in historique.prets %}
+        <tr>
+          <td><a href="/items/{{ r.item.id }}">{{ r.item.titre }}</a></td>
+          <td>{{ r.date_debut }}</td>
+          <td>{{ r.date_fin }}</td>
+          <td>{{ libelles.get(r.statut, r.statut) }}</td>
+          <td>{{ r.emprunteur.display_name }}</td>
+          <td>{% if r.a_cloturer %}<strong>À clôturer</strong>{% endif %}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {{ mention_limite(historique.prets_tronques) }}
+{% else %}
+  {{ liste_vide("Personne n'a encore emprunté vos objets.") }}
+{% endif %}
+
+{% endif %}
+{% endblock %}

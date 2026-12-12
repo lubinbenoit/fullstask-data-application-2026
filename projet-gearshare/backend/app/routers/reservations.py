@@ -3,7 +3,13 @@ from fastapi import APIRouter, Depends, Path, Query
 
 from app.api.deps import CurrentUser, DbSession, get_current_user
 from app.schemas.avis import AvisCreate, AvisRead
-from app.schemas.reservation import ReservationCreate, ReservationRead, ReservationUpdate
+from app.schemas.reservation import (
+    HistoriqueRead,
+    ReservationCreate,
+    ReservationRead,
+    ReservationUpdate,
+    StatutReservation,
+)
 from app.services.avis import AvisService
 from app.services.reservation import ReservationService
 
@@ -23,16 +29,29 @@ def create_reservation(payload: ReservationCreate, db: DbSession, current_user: 
 @router.get("", response_model=list[ReservationRead])
 def list_reservations(
     db: DbSession,
+    current_user: CurrentUser,
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=20, ge=1, le=100),
     item_id: int | None = Query(default=None, ge=1),
 ):
-    return ReservationService(db).list(skip=skip, limit=limit, item_id=item_id)
+    return ReservationService(db).list(
+        current_user_id=current_user.id, skip=skip, limit=limit, item_id=item_id
+    )
+
+
+# Déclarée AVANT /{reservation_id} : sinon « historique » serait lu comme un identifiant (422).
+@router.get("/historique", response_model=HistoriqueRead)
+def historique(
+    db: DbSession,
+    current_user: CurrentUser,
+    statut: StatutReservation | None = Query(default=None),
+):
+    return ReservationService(db).historique(current_user_id=current_user.id, statut=statut)
 
 
 @router.get("/{reservation_id}", response_model=ReservationRead)
-def get_reservation(db: DbSession, reservation_id: int = Path(ge=1)):
-    return ReservationService(db).get_or_404(reservation_id)
+def get_reservation(db: DbSession, current_user: CurrentUser, reservation_id: int = Path(ge=1)):
+    return ReservationService(db).consulter(reservation_id, current_user_id=current_user.id)
 
 
 @router.patch("/{reservation_id}", response_model=ReservationRead)
