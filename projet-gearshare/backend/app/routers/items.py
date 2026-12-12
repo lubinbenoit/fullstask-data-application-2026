@@ -1,4 +1,6 @@
 # app/routers/items.py
+from datetime import date
+
 from fastapi import APIRouter, Path, Response
 
 from app.api.deps import CurrentUser, CurrentUserOptional, DbSession
@@ -12,9 +14,16 @@ router = APIRouter(prefix="/items", tags=["items"])
 # Identité facultative : un visiteur est servi ; un utilisateur connecté voit en plus
 # ses propres objets indisponibles (fiche recherche-creneau, AC-04.3).
 @router.get("", response_model=ItemListeRead)
-def list_items(db: DbSession, current_user: CurrentUserOptional, q: str | None = None):
+def list_items(
+    db: DbSession,
+    current_user: CurrentUserOptional,
+    q: str | None = None,
+    date_debut: date | None = None,
+    date_fin: date | None = None,
+):
     return ItemService(db).rechercher(
-        q=q, current_user_id=current_user.id if current_user else None,
+        q=q, date_debut=date_debut, date_fin=date_fin,
+        current_user_id=current_user.id if current_user else None,
     )
 
 

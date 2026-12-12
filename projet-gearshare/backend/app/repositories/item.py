@@ -1,8 +1,12 @@
 # app/repositories/item.py
-from sqlalchemy import or_, select
+from datetime import date
+
+from sqlalchemy import exists, or_, select
 from sqlalchemy.orm import Session, joinedload
 
 from app.models.item import Item
+from app.models.reservation import Reservation
+from app.repositories.reservation import chevauchement_actif
 
 
 class ItemRepository:
@@ -13,11 +17,13 @@ class ItemRepository:
         return self.db.get(Item, item_id)
 
     def list(self, *, limit: int, search: str | None = None, available_only: bool = False,
-             indisponibles_de: int | None = None) -> list[Item]:
+             indisponibles_de: int | None = None,
+             creneau: tuple[date, date] | None = None) -> list[Item]:
         """Les objets du plus récent au plus ancien (l'id départage une même date).
 
         `indisponibles_de` : avec `available_only`, garde aussi les objets indisponibles
         de cet utilisateur. Le service décide quand le passer.
+        `creneau` : exclut les objets ayant une réservation active qui le chevauche.
         """
         stmt = (
             select(Item)
@@ -32,6 +38,13 @@ class ItemRepository:
                 stmt = stmt.where(Item.disponible.is_(True))
             else:
                 stmt = stmt.where(or_(Item.disponible.is_(True), Item.owner_id == indisponibles_de))
+        if creneau is not None:
+            debut, fin = creneau
+            stmt = stmt.where(~exists(
+                select(Reservation.id).where(
+                    Reservation.item_id == Item.id, chevauchement_actif(debut, fin),
+                )
+            ))
         return list(self.db.scalars(stmt))
 
     def add(self, item: Item) -> Item:

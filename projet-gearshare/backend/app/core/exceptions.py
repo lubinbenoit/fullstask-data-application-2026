@@ -16,3 +16,6 @@ class AccesRefuse(DomainError):
 
 class EmailDejaUtilise(DomainError):
     """Email déjà pris à l'inscription — sera traduite en 409."""
+
+class CreneauInvalide(DomainError):
+    """Créneau de recherche incomplet, incohérent ou passé — sera traduite en 422."""

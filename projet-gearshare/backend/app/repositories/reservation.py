@@ -1,11 +1,24 @@
 # app/repositories/reservation.py
 from datetime import date
 
-from sqlalchemy import or_, select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session, joinedload
 
 from app.models.item import Item
 from app.models.reservation import Reservation
+
+
+def chevauchement_actif(debut: date, fin: date):
+    """LA règle de chevauchement, écrite une seule fois (réservation et recherche).
+
+    Une réservation active bloque [debut, fin[ : le jour de fin est le jour du retour,
+    il ne bloque pas une réservation qui commence ce jour-là.
+    """
+    return and_(
+        Reservation.statut == "active",
+        Reservation.date_debut < fin,
+        Reservation.date_fin > debut,
+    )
 
 
 class ReservationRepository:
@@ -17,10 +30,7 @@ class ReservationRepository:
 
     def find_chevauchements(self, item_id: int, debut: date, fin: date) -> list[Reservation]:
         stmt = select(Reservation).where(
-            Reservation.item_id == item_id,
-            Reservation.statut == "active",
-            Reservation.date_debut < fin,
-            Reservation.date_fin > debut,
+            Reservation.item_id == item_id, chevauchement_actif(debut, fin),
         )
         return list(self.db.scalars(stmt))
 

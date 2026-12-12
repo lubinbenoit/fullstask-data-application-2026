@@ -1,7 +1,11 @@
 # app/services/item.py
+from datetime import date
+
 from sqlalchemy.orm import Session
 
-from app.core.exceptions import AccesRefuse, ConflitReservation, RessourceIntrouvable
+from app.core.exceptions import (
+    AccesRefuse, ConflitReservation, CreneauInvalide, RessourceIntrouvable,
+)
 from app.models.item import Item
 from app.repositories.avis import AvisRepository
 from app.repositories.item import ItemRepository
@@ -44,16 +48,34 @@ class ItemService:
         item = Item(**data.model_dump(), owner_id=owner_id)
         return self.repo.add(item)
 
-    def rechercher(self, *, q: str | None = None,
+    @staticmethod
+    def _valider_creneau(date_debut: date | None, date_fin: date | None) -> tuple[date, date] | None:
+        """Le créneau de la recherche, ou None sans créneau. Un seul message, le premier qui
+        échoue dans l'ordre de la fiche : incomplet, incohérent, passé."""
+        if date_debut is None and date_fin is None:
+            return None
+        if date_debut is None or date_fin is None:
+            raise CreneauInvalide("Indiquez une date de début et une date de fin.")
+        if date_fin <= date_debut:
+            raise CreneauInvalide("La date de fin doit être après la date de début.")
+        if date_debut < date.today():
+            raise CreneauInvalide("Le créneau ne peut pas commencer avant aujourd'hui.")
+        return date_debut, date_fin
+
+    def rechercher(self, *, q: str | None = None, date_debut: date | None = None,
+                   date_fin: date | None = None,
                    current_user_id: int | None = None) -> ItemListeRead:
         """Les objets disponibles, les plus récents d'abord, au plus LIMITE_LISTE_ITEMS.
 
-        Un utilisateur identifié voit aussi ses propres objets indisponibles (AC-04.3),
-        pour pouvoir les retrouver et les remettre en disponible.
+        Avec un créneau : seulement les objets sans réservation active qui le chevauche.
+        Sans créneau, un utilisateur identifié voit aussi ses propres objets indisponibles
+        (AC-04.3), pour pouvoir les retrouver et les remettre en disponible.
         """
+        creneau = self._valider_creneau(date_debut, date_fin)
         lignes = self.repo.list(
             limit=LIMITE_LISTE_ITEMS + 1, search=q, available_only=True,
-            indisponibles_de=current_user_id,
+            indisponibles_de=current_user_id if creneau is None else None,
+            creneau=creneau,
         )
         return ItemListeRead(
             items=[ItemRead.model_validate(item) for item in lignes[:LIMITE_LISTE_ITEMS]],
