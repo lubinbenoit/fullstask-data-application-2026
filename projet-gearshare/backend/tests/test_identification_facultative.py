@@ -13,8 +13,8 @@ from app.core.security import create_access_token
 from app.models import User
 
 
-def _jeton(user_id: int, *, secret: str | None = None, expire_dans: timedelta = timedelta(minutes=30),
-           avec_exp: bool = True) -> str:
+def _jeton(user_id: int | str, *, secret: str | None = None,
+           expire_dans: timedelta = timedelta(minutes=30), avec_exp: bool = True) -> str:
     maintenant = datetime.now(timezone.utc)
     payload = {"sub": str(user_id), "iat": maintenant}
     if avec_exp:
@@ -45,6 +45,12 @@ def test_identification_jeton_mal_signe_renvoie_none(db: Session, alice: User):
 
 def test_identification_jeton_sans_exp_renvoie_none(db: Session, alice: User):
     assert get_current_user_optional(_jeton(alice.id, avec_exp=False), db) is None
+
+
+def test_identification_jeton_sub_non_numerique_renvoie_none(db: Session, alice: User):
+    # Bien signé, mais le sub n'est pas un identifiant : ValueError, traité comme un visiteur
+    # (revue, défaut 1 : sans ce test, retirer ValueError laissait la suite verte).
+    assert get_current_user_optional(_jeton("abc"), db) is None
 
 
 def test_identification_jeton_illisible_renvoie_none(db: Session):

@@ -53,15 +53,15 @@ def test_ac_01_5_sans_creneau_le_proprietaire_voit_ses_objets(
 
 # ---------- AC-01.12 ----------
 
-def _jeton(user: User, *, secret: str, expire_dans: timedelta) -> str:
+def _jeton(user: User, *, secret: str, expire_dans: timedelta, sub: str | None = None) -> str:
     maintenant = datetime.now(timezone.utc)
     return jwt.encode(
-        {"sub": str(user.id), "iat": maintenant, "exp": maintenant + expire_dans},
+        {"sub": sub or str(user.id), "iat": maintenant, "exp": maintenant + expire_dans},
         secret, algorithm="HS256",
     )
 
 
-@pytest.mark.parametrize("sorte", ["expire", "mal_signe", "illisible"])
+@pytest.mark.parametrize("sorte", ["expire", "mal_signe", "illisible", "sub_non_numerique"])
 def test_ac_01_12_jeton_invalide_ou_expire_traite_comme_visiteur(
     client: TestClient, alice: User, item_velo: Item, sorte: str,
 ) -> None:
@@ -70,6 +70,8 @@ def test_ac_01_12_jeton_invalide_ou_expire_traite_comme_visiteur(
         "mal_signe": lambda: _jeton(alice, secret="un-autre-secret-de-plus-de-32-caracteres",
                                     expire_dans=timedelta(minutes=30)),
         "illisible": lambda: "abc",
+        "sub_non_numerique": lambda: _jeton(alice, secret=settings.jwt_secret,
+                                            expire_dans=timedelta(minutes=30), sub="abc"),
     }[sorte]()
     appelant = TestClient(app, headers={"Authorization": f"Bearer {jeton}"})
 

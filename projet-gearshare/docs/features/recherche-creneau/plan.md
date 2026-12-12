@@ -148,7 +148,7 @@ Une étape correspond à un commit. Il n'y a ni table ni migration. Les deux pr�
     - `test_lister_vide_renvoie_liste_vide` : le corps attendu devient `{"items": [], "tronque": False, "limite": 50}` ;
     - `test_lister_filtre_q_ignorant_la_casse` : lecture de `response.json()["items"]` ;
     - `test_lister_filtre_disponible` : appel **sans** paramètre `disponible`, résultat toujours `["Vélo"]`. Le filtre devient le comportement par défaut ;
-    - `test_lister_avec_skip_limit` et `test_lister_parametres_invalides_renvoient_422` testent des paramètres que la fiche fait disparaître. Ils sont remplacés par un test paramétré, `test_lister_skip_et_limit_du_client_sans_effet` : avec `{"skip": 1, "limit": 2}`, `{"limit": 0}`, `{"limit": 500}` ou `{"skip": -1}`, la réponse est 200 avec les 5 objets. Le client ne peut pas changer la limite. **À valider** (voir décision 5).
+    - `test_lister_avec_skip_limit` et `test_lister_parametres_invalides_renvoient_422` testent des paramètres que la fiche fait disparaître. Ils sont remplacés par un test paramétré, `test_lister_skip_et_limit_du_client_sans_effet` : avec `{"skip": 1, "limit": 2}`, `{"limit": 0}`, `{"limit": 500}` ou `{"skip": -1}`, la réponse est 200 avec les 5 objets. Le client ne peut pas changer la limite. **Validé le 2026-12-12** (décision 5, voir [la trace du planificateur](traces/planificateur-iteration-1.md)).
   - `test_autorisations.py` : `test_lister_items_est_public` lit `response.json()["items"]`. Le test reste parfaitement valable.
   - `frontend/app/api_client.py` : `list_items(token)` n'envoie plus `limit`, transmet le jeton et renvoie la clé `items` de la réponse ; `frontend/app/routers/items.py` lui passe le cookie `access_token`. La page des objets reste identique jusqu'à l'étape 5 (sa colonne « Statut » affiche déjà « Indisponible »).
 - **Tests à écrire** (`test_recherche_liste.py`) :
@@ -256,6 +256,7 @@ Une étape correspond à un commit. Il n'y a ni table ni migration. Les deux pr�
   - `frontend/app/api_client.py`
   - `frontend/app/routers/items.py`
   - `frontend/app/templates/items/list.html`
+  - `frontend/app/static/style.css` (ajouté à l'implémentation, signalé par la revue : formulaire de recherche sur une ligne, mentions « Indisponible » et de limite)
 - **Changements** :
   - `ApiClient.list_items(token, q=None, date_debut=None, date_fin=None) -> dict` : `GET /items`. Seuls les paramètres non `None` sont envoyés, et le jeton est passé en paramètre. La méthode renvoie la réponse entière (`items`, `tronque`, `limite`).
   - Route `GET /items` (`list_items_page`), avec `token: Token` et `q`, `date_debut`, `date_fin` en `str | None` :
