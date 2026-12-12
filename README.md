@@ -19,6 +19,7 @@ Il contient deux choses :
 | `projet-gearshare/CLAUDE.md`, `projet-gearshare/.claude/` | La même configuration pour Claude Code (importe `AGENTS.md`, renvoie vers les fichiers de `.github/`). |
 | `projet-gearshare/docs/templates/` | Les gabarits de fiche feature et de plan d'implémentation. |
 | `projet-gearshare/docs/features/<feature>/` | Pour chaque feature : `fiche.md` puis `plan.md`, validés avant l'implémentation. |
+| `projet-gearshare/docs/retour-experience.md` | **Retour d'expérience** sur le travail avec l'agent : ses erreurs, comment je les ai vues, ce que j'ai corrigé. |
 | `seances/seance-N-*/` | Le cours et le TP de chaque séance. Les dossiers `tp/` sont des **instantanés figés** : on n'y touche plus. |
 | `PRESENTATION.md`, `OUTILS.md` | La présentation du module (dont la grille d'évaluation) et l'installation des outils. |
 
