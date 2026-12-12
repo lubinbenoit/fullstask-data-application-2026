@@ -3,7 +3,7 @@
 > Les sections 1 à 5 décrivent le **quoi** et le **pourquoi** ; les sections 6 à 8 le **coût** et
 > les **décisions**. Rien sur le **comment** détaillé : c'est le rôle du plan d'implémentation.
 
-**Statut** : validée
+**Statut** : validée (modifiée le 2026-12-12 après le plan : AC-04.3, question 2 du planificateur)
 **Auteurs** : LB, avec l'agent `fiche-feature`
 **Date** : 2026-12-12
 
@@ -164,6 +164,12 @@ AC-04.2  Given 60 objets disponibles
          When  un visiteur ouvre la liste sans critère, ou lance une recherche qui en trouve 60
          Then  seuls les 50 plus récemment publiés figurent
          And   la page indique que seuls les 50 objets les plus récents sont affichés
+
+AC-04.3  Given la tente de Carol est indisponible
+         When  Carol, connectée, ouvre la liste sans critère ou cherche « tente » sans dates
+         Then  elle voit sa tente, marquée « Indisponible », et peut ouvrir son annonce
+         And   Bob et un visiteur ne voient pas la tente
+         And   dès qu'un créneau est saisi, la tente n'apparaît pour personne, Carol comprise
 ```
 
 ## 5. Hors périmètre
@@ -205,7 +211,10 @@ Cette version ne fait **pas**, volontairement :
   une seule fois. Une réservation concurrente entre la recherche et le clic reste possible :
   elle est refusée par la règle existante (AC-03.3).
 - **Données existantes** : aucune reprise. Changement visible : la liste sans critère ne montre plus
-  les objets indisponibles ; un propriétaire les retrouve depuis leur annonce. Des tests existants
+  les objets indisponibles des autres. Un propriétaire connecté y voit toujours les siens, marqués
+  « Indisponible » (AC-04.3) : sans cela, il n'aurait plus aucun moyen d'atteindre leur annonce
+  pour les remettre en disponible, faute de page « mes objets ». *(Correction après le plan : la
+  version validée affirmait à tort qu'il les retrouvait « depuis leur annonce ».)* Des tests existants
   sur la liste des objets supposent peut-être l'ancien comportement (ordre, limite de 20, objets
   indisponibles) : à relire.
 - **Incohérence existante, hors périmètre** : la réservation accepte aujourd'hui un créneau qui
@@ -251,3 +260,18 @@ Toutes tranchées le 2026-12-12 :
   critère et le mot-clé seul montrent aussi les objets de l'utilisateur (AC-01.5).
 - **Jeton invalide ou expiré pendant une recherche** : traitée comme celle d'un visiteur, sans
   renvoi vers la connexion et sans exclusion (AC-01.12).
+
+Tranchées le 2026-12-12, sur les questions du planificateur :
+
+- **Mot-clé et créneau sans résultat** : « Aucun objet libre sur ce créneau. » l'emporte.
+- **Objets indisponibles de leur propriétaire** : visibles par lui seul dans la liste sans créneau
+  (AC-04.3).
+- **Mention de limite** : « Seuls les 50 objets les plus récents sont affichés. »
+- **Plusieurs erreurs à la fois** : un seul message, dans l'ordre : dates incomplètes, puis
+  incohérentes, puis dans le passé.
+- **Date mal formée tapée dans l'adresse de la recherche** : laissée au message de validation par
+  défaut (le formulaire ne peut pas la produire).
+- **Dates passées mais cohérentes dans l'adresse de l'annonce** : pré-remplies ; c'est la
+  réservation qui tranche.
+- **Critères purement frontend** (AC-01.8, AC-03.2, messages) : couverts par la recette manuelle et
+  des appels `curl`, comme pour *historique* (pas de suite de tests frontend).
