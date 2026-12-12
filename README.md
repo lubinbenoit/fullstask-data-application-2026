@@ -19,6 +19,7 @@ Il contient deux choses :
 | `projet-gearshare/CLAUDE.md`, `projet-gearshare/.claude/` | La même configuration pour Claude Code (importe `AGENTS.md`, renvoie vers les fichiers de `.github/`). |
 | `projet-gearshare/docs/templates/` | Les gabarits de fiche feature et de plan d'implémentation. |
 | `projet-gearshare/docs/features/<feature>/` | Pour chaque feature : `fiche.md` puis `plan.md`, validés avant l'implémentation. |
+| `projet-gearshare/docs/retour-experience.md` | **Retour d'expérience** sur le travail avec l'agent : ses erreurs, comment je les ai vues, ce que j'ai corrigé. |
 | `seances/seance-N-*/` | Le cours et le TP de chaque séance. Les dossiers `tp/` sont des **instantanés figés** : on n'y touche plus. |
 | `PRESENTATION.md`, `OUTILS.md` | La présentation du module (dont la grille d'évaluation) et l'installation des outils. |
 
@@ -47,6 +48,12 @@ docker compose up -d --build
 - Frontend : http://localhost:8080
 - API et documentation : http://localhost:8000/docs
 - Tests : `docker compose run --rm backend pytest`
+
+La base des tests (`gearshare_test`) est créée automatiquement à la première création du volume
+PostgreSQL, par `projet-gearshare/db/init/01-base-de-test.sql`. Sur un volume créé avant ce script,
+les tests échouent avec `database "gearshare_test" does not exist` : créez-la une fois avec
+`docker compose exec db createdb -U gearshare gearshare_test`, ou repartez d'un volume neuf avec
+`docker compose down -v` (ce qui efface aussi les données de l'application).
 
 ## Conventions Git
 
