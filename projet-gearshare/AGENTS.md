@@ -14,7 +14,8 @@ Application de prêt de matériel entre particuliers.
 
 ## Commandes
 - Démarrer : `docker compose up -d --build`
-- Tests : `docker compose run --rm backend pytest -v` (doivent rester verts à chaque étape)
+- Tests : `docker compose run --rm backend pytest -v` (doivent rester verts à chaque étape).
+  La base `gearshare_test` est créée par `db/init/01-base-de-test.sql` à la création du volume.
 - Nouvelle migration : `docker compose run --rm backend alembic revision --autogenerate -m "description"`
 - Appliquer les migrations : `docker compose run --rm migrate` (aussi fait au démarrage)
 

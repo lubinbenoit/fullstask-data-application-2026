@@ -48,6 +48,12 @@ docker compose up -d --build
 - API et documentation : http://localhost:8000/docs
 - Tests : `docker compose run --rm backend pytest`
 
+La base des tests (`gearshare_test`) est créée automatiquement à la première création du volume
+PostgreSQL, par `projet-gearshare/db/init/01-base-de-test.sql`. Sur un volume créé avant ce script,
+les tests échouent avec `database "gearshare_test" does not exist` : créez-la une fois avec
+`docker compose exec db createdb -U gearshare gearshare_test`, ou repartez d'un volume neuf avec
+`docker compose down -v` (ce qui efface aussi les données de l'application).
+
 ## Conventions Git
 
 - `main` ne reçoit que des merges de pull request.
