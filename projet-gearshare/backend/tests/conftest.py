@@ -1,6 +1,6 @@
 # tests/conftest.py
 from collections.abc import Iterator
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 
 import pytest
@@ -126,6 +126,25 @@ def item_perceuse(db: Session, carol: User) -> Item:
     db.add(item)
     db.flush()
     return item
+
+
+@pytest.fixture
+def creer_item(db: Session):
+    """Fabrique : écrit un objet directement en base.
+
+    `publie_le` fixe `created_at` : sans lui, tous les objets d'un test ont la même date,
+    car now() renvoie dans PostgreSQL l'heure de début de la transaction.
+    """
+    def _creer(proprietaire: User, titre: str, *, disponible: bool = True,
+               publie_le: datetime | None = None) -> Item:
+        item = Item(owner_id=proprietaire.id, titre=titre, tarif_jour=Decimal("5.00"),
+                    disponible=disponible)
+        if publie_le is not None:
+            item.created_at = publie_le
+        db.add(item)
+        db.flush()
+        return item
+    return _creer
 
 
 @pytest.fixture

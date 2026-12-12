@@ -62,8 +62,9 @@ class ApiClient:
 
     # ---------- Items ----------
 
-    def list_items(self, limit: int = 20) -> list[dict[str, Any]]:
-        return self._send("GET", "/items", params={"limit": limit})
+    def list_items(self, token: str | None) -> list[dict[str, Any]]:
+        # Le jeton est facultatif : connecté, on voit aussi ses objets indisponibles.
+        return self._send("GET", "/items", token=token)["items"]
 
     def get_item(self, item_id: int) -> dict[str, Any]:
         return self._send("GET", f"/items/{item_id}")

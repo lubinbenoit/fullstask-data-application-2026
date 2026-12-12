@@ -11,8 +11,8 @@ router = APIRouter()
 
 
 @router.get("/items", response_class=HTMLResponse)
-def list_items_page(request: Request) -> HTMLResponse:
-    items = api_client.list_items()
+def list_items_page(request: Request, token: Token) -> HTMLResponse:
+    items = api_client.list_items(token)
     return templates.TemplateResponse(request, "items/list.html", {"items": items})
 
 @router.get("/items/new", response_class=HTMLResponse)   # AVANT /items/{item_id}

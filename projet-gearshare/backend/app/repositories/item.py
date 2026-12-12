@@ -1,6 +1,5 @@
 # app/repositories/item.py
-from sqlalchemy import Select
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session, joinedload
 
 from app.models.item import Item
@@ -13,14 +12,26 @@ class ItemRepository:
     def get(self, item_id: int) -> Item | None:
         return self.db.get(Item, item_id)
 
-    def list(self, *, skip: int = 0, limit: int = 20,
-             search: str | None = None, available_only: bool = False) -> list[Item]:
-        # stmt = select(Item).offset(skip).limit(limit)
-        stmt = select(Item).options(joinedload(Item.owner)).offset(skip).limit(limit)
+    def list(self, *, limit: int, search: str | None = None, available_only: bool = False,
+             indisponibles_de: int | None = None) -> list[Item]:
+        """Les objets du plus récent au plus ancien (l'id départage une même date).
+
+        `indisponibles_de` : avec `available_only`, garde aussi les objets indisponibles
+        de cet utilisateur. Le service décide quand le passer.
+        """
+        stmt = (
+            select(Item)
+            .options(joinedload(Item.owner))
+            .order_by(Item.created_at.desc(), Item.id.desc())
+            .limit(limit)
+        )
         if search:
             stmt = stmt.where(Item.titre.ilike(f"%{search}%"))
         if available_only:
-            stmt = stmt.where(Item.disponible.is_(True))
+            if indisponibles_de is None:
+                stmt = stmt.where(Item.disponible.is_(True))
+            else:
+                stmt = stmt.where(or_(Item.disponible.is_(True), Item.owner_id == indisponibles_de))
         return list(self.db.scalars(stmt))
 
     def add(self, item: Item) -> Item:

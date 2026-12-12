@@ -5,7 +5,11 @@ from app.core.exceptions import AccesRefuse, ConflitReservation, RessourceIntrou
 from app.models.item import Item
 from app.repositories.avis import AvisRepository
 from app.repositories.item import ItemRepository
-from app.schemas.item import ItemCreate, ItemDetailRead, ItemRead, ItemUpdate
+from app.schemas.item import ItemCreate, ItemDetailRead, ItemListeRead, ItemRead, ItemUpdate
+
+# Nombre maximal d'objets renvoyés par la liste (fiche recherche-creneau, AC-04.2).
+LIMITE_LISTE_ITEMS = 50
+
 
 class ItemService:
     def __init__(self, db: Session):
@@ -40,9 +44,22 @@ class ItemService:
         item = Item(**data.model_dump(), owner_id=owner_id)
         return self.repo.add(item)
 
-    def list(self, *, skip=0, limit=20, search=None, available_only=False):
-        return self.repo.list(skip=skip, limit=limit, search=search,
-                              available_only=available_only)
+    def rechercher(self, *, q: str | None = None,
+                   current_user_id: int | None = None) -> ItemListeRead:
+        """Les objets disponibles, les plus récents d'abord, au plus LIMITE_LISTE_ITEMS.
+
+        Un utilisateur identifié voit aussi ses propres objets indisponibles (AC-04.3),
+        pour pouvoir les retrouver et les remettre en disponible.
+        """
+        lignes = self.repo.list(
+            limit=LIMITE_LISTE_ITEMS + 1, search=q, available_only=True,
+            indisponibles_de=current_user_id,
+        )
+        return ItemListeRead(
+            items=[ItemRead.model_validate(item) for item in lignes[:LIMITE_LISTE_ITEMS]],
+            tronque=len(lignes) > LIMITE_LISTE_ITEMS,
+            limite=LIMITE_LISTE_ITEMS,
+        )
 
     def update(self, item_id: int, data: ItemUpdate, *, current_user_id: int) -> Item:
         item = self._get_owned_or_403(item_id, current_user_id)
