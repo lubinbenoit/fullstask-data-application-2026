@@ -1,23 +1,30 @@
 # app/routers/items.py
-from fastapi import APIRouter, Path, Query, Response
+from datetime import date
 
-from app.api.deps import CurrentUser, DbSession
-from app.schemas.item import ItemCreate, ItemDetailRead, ItemRead, ItemUpdate
+from fastapi import APIRouter, Path, Response
+
+from app.api.deps import CurrentUser, CurrentUserOptional, DbSession
+from app.schemas.item import ItemCreate, ItemDetailRead, ItemListeRead, ItemRead, ItemUpdate
 from app.services.item import ItemService
 
 router = APIRouter(prefix="/items", tags=["items"])
 
 
-# --- Routes publiques : inchangées ---
-@router.get("", response_model=list[ItemRead])
+# --- Routes publiques ---
+# Identité facultative : un visiteur est servi ; un utilisateur connecté voit en plus
+# ses propres objets indisponibles (fiche recherche-creneau, AC-04.3).
+@router.get("", response_model=ItemListeRead)
 def list_items(
     db: DbSession,
-    skip: int = Query(default=0, ge=0),
-    limit: int = Query(default=20, ge=1, le=100),
+    current_user: CurrentUserOptional,
     q: str | None = None,
-    disponible: bool | None = None,
+    date_debut: date | None = None,
+    date_fin: date | None = None,
 ):
-    return ItemService(db).list(skip=skip, limit=limit, search=q, available_only=disponible)
+    return ItemService(db).rechercher(
+        q=q, date_debut=date_debut, date_fin=date_fin,
+        current_user_id=current_user.id if current_user else None,
+    )
 
 
 @router.get("/{item_id}", response_model=ItemDetailRead)

@@ -29,6 +29,7 @@ Il contient deux choses :
 | Objets, réservations, comptes et authentification JWT | Socle (TP 1 à 5) | — | — |
 | Avis sur les prêts terminés et réputation du prêteur | TP 6 | [fiche](projet-gearshare/docs/features/avis/fiche.md), [plan](projet-gearshare/docs/features/avis/plan.md) | [#12](https://github.com/lubinbenoit/fullstask-data-application-2026/pull/12) |
 | Historique « Mes réservations » (mes prêts, mes emprunts) et confidentialité des réservations | Projet | [fiche](projet-gearshare/docs/features/historique/fiche.md), [plan](projet-gearshare/docs/features/historique/plan.md), [traces](projet-gearshare/docs/features/historique/traces/) | [#16](https://github.com/lubinbenoit/fullstask-data-application-2026/pull/16) |
+| Recherche des objets libres sur un créneau (dates, mot-clé), réservation depuis un résultat | Projet | [fiche](projet-gearshare/docs/features/recherche-creneau/fiche.md), [plan](projet-gearshare/docs/features/recherche-creneau/plan.md), [traces](projet-gearshare/docs/features/recherche-creneau/traces/) | [#18](https://github.com/lubinbenoit/fullstask-data-application-2026/pull/18) |
 
 Chaque nouvelle fonctionnalité suit le flow de la séance 6 et ajoute une ligne à ce tableau :
 **fiche feature → plan validé → implémentation avec l'agent (un commit par étape du plan) →

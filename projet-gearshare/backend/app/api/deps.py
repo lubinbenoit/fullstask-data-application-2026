@@ -2,21 +2,16 @@
 from collections.abc import Generator
 from typing import Annotated
 
-from fastapi import Depends
-from sqlalchemy.orm import Session
-
-from app.db.session import SessionLocal
-from app.services.auth import AuthService
-
-from typing import Annotated
-
 import jwt
 from fastapi import Depends, HTTPException
 from fastapi.security import OAuth2PasswordBearer
+from sqlalchemy.orm import Session
 
 from app.core.security import decode_access_token
+from app.db.session import SessionLocal
 from app.models.user import User
 from app.repositories.user import UserRepository
+from app.services.auth import AuthService
 
 
 def get_db() -> Generator[Session, None, None]:
@@ -64,3 +59,24 @@ def get_current_user(
     return user
 
 CurrentUser = Annotated[User, Depends(get_current_user)]
+
+
+def get_current_user_optional(
+    token: Annotated[str | None, Depends(oauth2_scheme)],
+    db: DbSession,
+) -> User | None:
+    """Identité facultative : renvoie None au lieu de lever un 401.
+
+    Un jeton absent, illisible, mal signé ou expiré, ou un utilisateur qui n'existe plus,
+    est traité comme une visite anonyme. On ne devine jamais l'identité autrement que
+    par un jeton valide.
+    """
+    if token is None:
+        return None
+    try:
+        user_id = decode_access_token(token)
+    except (jwt.PyJWTError, KeyError, ValueError):
+        return None
+    return UserRepository(db).get(user_id)
+
+CurrentUserOptional = Annotated[User | None, Depends(get_current_user_optional)]

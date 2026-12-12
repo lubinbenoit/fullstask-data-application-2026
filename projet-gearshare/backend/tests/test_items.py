@@ -21,7 +21,7 @@ def test_lister_vide_renvoie_liste_vide(client: TestClient) -> None:
     response = client.get("/items")
 
     assert response.status_code == 200
-    assert response.json() == []
+    assert response.json() == {"items": [], "tronque": False, "limite": 50}
 
 
 def test_creer_item_renvoie_201_et_est_relisible(client_alice: TestClient) -> None:
@@ -40,14 +40,22 @@ def test_get_item_absent_renvoie_404(client: TestClient) -> None:
     assert client.get("/items/999999").status_code == 404
 
 
-def test_lister_avec_skip_limit(client: TestClient, db: Session, alice: User) -> None:
+# Fiche recherche-creneau (6.2) : skip et limit disparaissent, la limite est fixe.
+# Ce test remplace test_lister_avec_skip_limit et test_lister_parametres_invalides_renvoient_422.
+@pytest.mark.parametrize(
+    "params", [{"skip": 1, "limit": 2}, {"limit": 0}, {"limit": 500}, {"skip": -1}]
+)
+def test_lister_skip_et_limit_du_client_sans_effet(
+    client: TestClient, db: Session, alice: User, params: dict
+) -> None:
     db.add_all([Item(owner_id=alice.id, titre=f"Item {i}", tarif_jour=Decimal("5"))
                 for i in range(1, 6)])
     db.flush()
 
-    response = client.get("/items", params={"skip": 1, "limit": 2})
+    response = client.get("/items", params=params)
 
-    assert len(response.json()) == 2
+    assert response.status_code == 200
+    assert len(response.json()["items"]) == 5
 
 
 def test_lister_filtre_q_ignorant_la_casse(client_alice: TestClient) -> None:
@@ -56,21 +64,18 @@ def test_lister_filtre_q_ignorant_la_casse(client_alice: TestClient) -> None:
 
     response = client_alice.get("/items", params={"q": "VÉLO"})
 
-    assert [item["titre"] for item in response.json()] == ["Vélo de ville"]
+    assert [item["titre"] for item in response.json()["items"]] == ["Vélo de ville"]
 
 
-def test_lister_filtre_disponible(client_alice: TestClient) -> None:
+def test_lister_filtre_disponible(client: TestClient, client_alice: TestClient) -> None:
+    # Fiche recherche-creneau : le filtre devient le comportement par défaut, sans paramètre.
+    # Le visiteur lit la liste : Alice, elle, verrait sa perceuse indisponible (AC-04.3).
     client_alice.post("/items", json={"titre": "Vélo", "tarif_jour": 8.5})
     client_alice.post("/items", json={"titre": "Perceuse", "tarif_jour": 4.0, "disponible": False})
 
-    response = client_alice.get("/items", params={"disponible": "true"})
+    response = client.get("/items")
 
-    assert [item["titre"] for item in response.json()] == ["Vélo"]
-
-
-@pytest.mark.parametrize("params", [{"limit": 0}, {"limit": 500}, {"skip": -1}])
-def test_lister_parametres_invalides_renvoient_422(client: TestClient, params: dict) -> None:
-    assert client.get("/items", params=params).status_code == 422
+    assert [item["titre"] for item in response.json()["items"]] == ["Vélo"]
 
 
 # ---------- VALIDATION À LA CRÉATION ----------

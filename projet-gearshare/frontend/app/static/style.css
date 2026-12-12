@@ -64,3 +64,10 @@ button {
 .nav-compte { margin-left: auto; display: flex; gap: 1rem; align-items: center; }
 .nav-compte form { display: inline; }
 .nav-compte button { background: white; color: var(--couleur-principale); }
+
+/* fiche recherche-creneau : formulaire de recherche sur une ligne, mention sur un titre */
+.form-recherche { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: end; max-width: none; margin-bottom: 1rem; }
+.form-recherche label { display: grid; }
+.form-recherche .actions { display: flex; gap: 0.75rem; align-items: center; }
+.mention { margin-left: 0.5rem; padding: 0 0.4rem; border-radius: 4px; font-size: 0.85em; background: #f3f4f6; color: #4b5563; }
+.limite  { color: #4b5563; font-style: italic; }

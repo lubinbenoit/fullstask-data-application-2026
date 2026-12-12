@@ -29,6 +29,14 @@ class ItemResumeRead(BaseModel):
     titre: str
 
 
+# Liste des objets (fiche recherche-creneau, US-04) : au plus `limite` objets,
+# `tronque` dit s'il en existe d'autres, plus anciens.
+class ItemListeRead(BaseModel):
+    items: list[ItemRead]
+    tronque: bool
+    limite: int
+
+
 # Schéma de la page d'une annonce : le propriétaire porte sa réputation
 class ItemDetailRead(ItemRead):
     owner: OwnerReputationRead

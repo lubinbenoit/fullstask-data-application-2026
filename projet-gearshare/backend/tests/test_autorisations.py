@@ -4,6 +4,7 @@
 | Route                                  | Règle                                            |
 |----------------------------------------|--------------------------------------------------|
 | GET /items, GET /items/{id}            | Publiques                                        |
+| GET /items (identité facultative)      | Jeton valide : avec créneau, sans ses objets ; sans créneau, avec ses objets indisponibles. Jeton invalide = visiteur |
 | POST /items                            | Authentifié ; propriétaire = jeton               |
 | PUT, PATCH, DELETE /items/{id}         | Authentifié et propriétaire                      |
 | POST /reservations                     | Authentifié ; emprunteur = jeton ; pas son item  |
@@ -41,7 +42,7 @@ def test_lister_items_est_public(request, qui: str, item_velo: Item) -> None:
     response = client.get("/items")
 
     assert response.status_code == 200
-    assert [i["id"] for i in response.json()] == [item_velo.id]
+    assert [i["id"] for i in response.json()["items"]] == [item_velo.id]
 
 
 @pytest.mark.parametrize("qui", ["client", "client_alice", "client_bob"])

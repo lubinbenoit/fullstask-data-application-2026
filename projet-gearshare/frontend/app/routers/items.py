@@ -1,4 +1,5 @@
 # app/routers/items.py
+from datetime import date
 from typing import Annotated
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -11,9 +12,32 @@ router = APIRouter()
 
 
 @router.get("/items", response_class=HTMLResponse)
-def list_items_page(request: Request) -> HTMLResponse:
-    items = api_client.list_items()
-    return templates.TemplateResponse(request, "items/list.html", {"items": items})
+def list_items_page(
+    request: Request,
+    token: Token,
+    q: str | None = None,
+    date_debut: str | None = None,
+    date_fin: str | None = None,
+) -> HTMLResponse:
+    # Fiche recherche-creneau : le frontend transmet la saisie telle quelle, le backend
+    # la valide. Les valeurs sont réaffichées dans le formulaire (AC-01.8, AC-02.2).
+    valeurs = {"q": q or "", "date_debut": date_debut or "", "date_fin": date_fin or ""}
+    try:
+        resultat = api_client.list_items(
+            token, q=q or None, date_debut=date_debut or None, date_fin=date_fin or None,
+        )
+    except ApiError as exc:
+        if exc.status_code != 422:
+            raise
+        return templates.TemplateResponse(
+            request, "items/list.html",
+            {"erreurs": exc.messages(), "valeurs": valeurs, "resultat": None},
+            status_code=422,
+        )
+    return templates.TemplateResponse(request, "items/list.html", {
+        "erreurs": [], "valeurs": valeurs, "resultat": resultat,
+        "creneau": bool(date_debut and date_fin), "mot_cle": bool(q),
+    })
 
 @router.get("/items/new", response_class=HTMLResponse)   # AVANT /items/{item_id}
 def new_item_page(request: Request):
@@ -93,6 +117,31 @@ def render_item_detail(request, item_id, *, token=None, erreurs=None, valeurs=No
     )
 
 
+def _creneau_prerempli(date_debut: str | None, date_fin: str | None) -> dict[str, str]:
+    """Les dates d'une recherche, pour pré-remplir « Réserver » (fiche recherche-creneau, AC-03.1).
+
+    Affichage seulement : des dates absentes, inexistantes ou dans le désordre donnent un
+    formulaire vide, sans message (AC-03.2). Le backend revalide à la réservation.
+    """
+    try:
+        debut, fin = date.fromisoformat(date_debut), date.fromisoformat(date_fin)
+    except (TypeError, ValueError):
+        return {}
+    if fin <= debut:
+        return {}
+    return {"date_debut": debut.isoformat(), "date_fin": fin.isoformat()}
+
+
 @router.get("/items/{item_id}", response_class=HTMLResponse)
-def item_detail_page(request: Request, item_id: int, token: Token, message: str | None = None):
-    return render_item_detail(request, item_id, token=token, message=message)
+def item_detail_page(
+    request: Request,
+    item_id: int,
+    token: Token,
+    message: str | None = None,
+    date_debut: str | None = None,
+    date_fin: str | None = None,
+):
+    return render_item_detail(
+        request, item_id, token=token, message=message,
+        valeurs=_creneau_prerempli(date_debut, date_fin),
+    )
