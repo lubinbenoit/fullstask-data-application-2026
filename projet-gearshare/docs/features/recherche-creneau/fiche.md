@@ -3,7 +3,7 @@
 > Les sections 1 à 5 décrivent le **quoi** et le **pourquoi** ; les sections 6 à 8 le **coût** et
 > les **décisions**. Rien sur le **comment** détaillé : c'est le rôle du plan d'implémentation.
 
-**Statut** : brouillon
+**Statut** : validée
 **Auteurs** : LB, avec l'agent `fiche-feature`
 **Date** : 2026-12-12
 
@@ -69,6 +69,8 @@ AC-01.5  Given le vélo d'Alice n'a aucune réservation
          When  Alice, connectée, cherche du 12 au 14
          Then  son vélo ne figure pas dans ses résultats
          And   le même vélo figure dans les résultats de Bob et d'un visiteur pour ce créneau
+         And   Alice voit toujours son vélo dans la liste sans critère et avec un mot-clé seul
+               (l'exclusion ne vaut que lorsqu'un créneau est saisi)
 
 AC-01.6  Given un visiteur non connecté
          When  il cherche du 12 au 14
@@ -97,6 +99,11 @@ AC-01.11 Given on est le 12
          Then  la recherche est refusée avec le message « Le créneau ne peut pas commencer
                avant aujourd'hui. »
          And   une recherche du 12 au 14 est acceptée
+
+AC-01.12 Given Alice a une session expirée (ou un jeton invalide)
+         When  elle cherche du 12 au 14
+         Then  la recherche fonctionne comme pour un visiteur : elle n'est pas renvoyée vers la
+               connexion, et aucun objet n'est exclu
 ```
 
 ### US-02 — Chercher par mot-clé
@@ -218,15 +225,15 @@ Une ligne par choix structurant. La colonne « Décision » est remplie par vous
 
 | Question | Option A | Option B | Décision et raison |
 |---|---|---|---|
-| Où chercher ? | Formulaire sur la page des objets | Page de recherche dédiée | |
-| Mot-clé | Combinable avec les dates | Dates seulement | |
-| Ses propres objets | Exclus des résultats | Gardés, réservation refusée comme aujourd'hui | |
-| Créneau qui commence dans le passé | Recherche refusée | Recherche acceptée | |
-| Durée maximale d'un créneau | Aucune dans le MVP | Une limite (ex. un an) | |
-| Liste sans critère | Seulement les disponibles, les plus récents d'abord | Inchangée | |
-| Accents dans le mot-clé | Ignorés hors MVP (backlog) | Pris en compte (extension PostgreSQL, migration) | |
-| Nombre de résultats | 50 au plus, avec mention | Pagination | |
-| Dates transmises à l'annonce | Dans l'adresse ; invalides → formulaire vide | Mémorisées côté serveur | |
+| Où chercher ? | Formulaire sur la page des objets | Page de recherche dédiée || **A** : la recherche est un filtre de la liste existante ; une seule page à maintenir. |
+| Mot-clé | Combinable avec les dates | Dates seulement || **A** : le filtre par titre existe déjà côté backend ; « vélo du 12 au 14 » est le besoin réel. |
+| Ses propres objets | Exclus des résultats | Gardés, réservation refusée comme aujourd'hui || **A** : on ne peut pas réserver son propre objet ; seulement quand un créneau est saisi (section 9). |
+| Créneau qui commence dans le passé | Recherche refusée | Recherche acceptée || **A** : on ne peut pas emprunter hier. |
+| Durée maximale d'un créneau | Aucune dans le MVP | Une limite (ex. un an) || **A** : aucun besoin constaté ; backlog. |
+| Liste sans critère | Seulement les disponibles, les plus récents d'abord | Inchangée || **A** : le titre « Objets disponibles » devient vrai et l'ordre devient stable. |
+| Accents dans le mot-clé | Ignorés hors MVP (backlog) | Pris en compte (extension PostgreSQL, migration) || **A** : une migration et une extension pour un confort secondaire ; V2. |
+| Nombre de résultats | 50 au plus, avec mention | Pagination || **A** : même compromis que l'historique. |
+| Dates transmises à l'annonce | Dans l'adresse ; invalides → formulaire vide | Mémorisées côté serveur || **A** : sans état côté serveur ; une adresse trafiquée ne casse rien. |
 
 ## 8. MVP et itérations suivantes
 
@@ -238,12 +245,9 @@ Une ligne par choix structurant. La colonne « Décision » est remplie par vous
 
 ## 9. Questions ouvertes
 
-- **Exclusion de ses propres objets : quand ?** Seulement quand un **créneau** est saisi (on
-  cherche alors à emprunter), ou dès qu'on est connecté, y compris pour la liste sans critère et le
-  mot-clé seul ? Je propose : **seulement avec un créneau**. Sinon un propriétaire ne retrouverait
-  plus ses objets dans la liste, et il n'existe pas de page « mes objets ».
-- **Jeton invalide ou expiré pendant une recherche publique** : la traiter comme celle d'un
-  visiteur (proposé : la recherche reste publique, on n'exclut simplement rien), ou renvoyer vers
-  la connexion ?
-- **Points à trancher** : la colonne « Décision » de la section 7. Vos réponses en séance
-  correspondent à l'option A partout ; il reste à les reporter avec leur raison.
+Toutes tranchées le 2026-12-12 :
+
+- **Exclusion de ses propres objets** : seulement quand un créneau est saisi ; la liste sans
+  critère et le mot-clé seul montrent aussi les objets de l'utilisateur (AC-01.5).
+- **Jeton invalide ou expiré pendant une recherche** : traitée comme celle d'un visiteur, sans
+  renvoi vers la connexion et sans exclusion (AC-01.12).
