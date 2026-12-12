@@ -1,4 +1,5 @@
 # app/routers/items.py
+from datetime import date
 from typing import Annotated
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -116,6 +117,31 @@ def render_item_detail(request, item_id, *, token=None, erreurs=None, valeurs=No
     )
 
 
+def _creneau_prerempli(date_debut: str | None, date_fin: str | None) -> dict[str, str]:
+    """Les dates d'une recherche, pour pré-remplir « Réserver » (fiche recherche-creneau, AC-03.1).
+
+    Affichage seulement : des dates absentes, inexistantes ou dans le désordre donnent un
+    formulaire vide, sans message (AC-03.2). Le backend revalide à la réservation.
+    """
+    try:
+        debut, fin = date.fromisoformat(date_debut), date.fromisoformat(date_fin)
+    except (TypeError, ValueError):
+        return {}
+    if fin <= debut:
+        return {}
+    return {"date_debut": debut.isoformat(), "date_fin": fin.isoformat()}
+
+
 @router.get("/items/{item_id}", response_class=HTMLResponse)
-def item_detail_page(request: Request, item_id: int, token: Token, message: str | None = None):
-    return render_item_detail(request, item_id, token=token, message=message)
+def item_detail_page(
+    request: Request,
+    item_id: int,
+    token: Token,
+    message: str | None = None,
+    date_debut: str | None = None,
+    date_fin: str | None = None,
+):
+    return render_item_detail(
+        request, item_id, token=token, message=message,
+        valeurs=_creneau_prerempli(date_debut, date_fin),
+    )
