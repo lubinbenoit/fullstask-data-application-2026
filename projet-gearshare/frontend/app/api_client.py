@@ -62,9 +62,16 @@ class ApiClient:
 
     # ---------- Items ----------
 
-    def list_items(self, token: str | None) -> list[dict[str, Any]]:
-        # Le jeton est facultatif : connecté, on voit aussi ses objets indisponibles.
-        return self._send("GET", "/items", token=token)["items"]
+    def list_items(self, token: str | None, *, q: str | None = None,
+                   date_debut: str | None = None, date_fin: str | None = None) -> dict[str, Any]:
+        """Recherche d'objets : renvoie {items, tronque, limite}.
+
+        Le jeton est facultatif : connecté, on ne voit pas ses objets sur un créneau, et on
+        voit ses objets indisponibles sans créneau. Le backend valide le créneau (422).
+        """
+        params = {k: v for k, v in {"q": q, "date_debut": date_debut, "date_fin": date_fin}.items()
+                  if v is not None}
+        return self._send("GET", "/items", token=token, params=params)
 
     def get_item(self, item_id: int) -> dict[str, Any]:
         return self._send("GET", f"/items/{item_id}")

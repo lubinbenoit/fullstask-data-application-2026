@@ -1,4 +1,4 @@
-{# app/templates/items/list.html #}
+{# app/templates/items/list.html — fiche recherche-creneau, US-01, US-02, US-04 #}
 {% extends "base.html" %}
 
 {% block title %}Objets — GearShare{% endblock %}
@@ -7,22 +7,60 @@
 <h1>Objets disponibles</h1>
 
 <p><a href="/items/new">Proposer un objet</a></p>
-{% if items %}
-  <table>
-    <thead>
-      <tr><th>Objet</th><th>Tarif / jour</th><th>Statut</th></tr>
-    </thead>
-    <tbody>
-      {% for item in items %}
-        <tr>
-          <td><a href="/items/{{ item.id }}">{{ item.titre }}</a></td>
-          <td>{{ item.tarif_jour }} €</td>
-          <td>{{ "Disponible" if item.disponible else "Indisponible" }}</td>
-        </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-{% else %}
-  <p>Aucun objet pour le moment.</p>
+
+{# GET : la recherche ne modifie rien ; sans « required », le backend juge le créneau. #}
+<form method="get" action="/items" class="form-recherche" role="search">
+  <label>Mot-clé
+    <input type="search" name="q" value="{{ valeurs.q }}">
+  </label>
+  <label>Du
+    <input type="date" name="date_debut" value="{{ valeurs.date_debut }}">
+  </label>
+  <label>Au
+    <input type="date" name="date_fin" value="{{ valeurs.date_fin }}">
+  </label>
+  <div class="actions">
+    <button type="submit">Rechercher</button>
+    <a href="/items">Effacer</a>
+  </div>
+</form>
+
+{% if erreurs %}
+  <div class="alerte alerte-erreur">
+    <ul>
+      {% for message in erreurs %}<li>{{ message }}</li>{% endfor %}
+    </ul>
+  </div>
+{% endif %}
+
+{% if resultat is not none %}
+  {% if resultat["items"] %}
+    {% set suffixe = "?" ~ ({"date_debut": valeurs.date_debut, "date_fin": valeurs.date_fin} | urlencode) if creneau else "" %}
+    <table>
+      <thead>
+        <tr><th>Objet</th><th>Tarif / jour</th></tr>
+      </thead>
+      <tbody>
+        {% for item in resultat["items"] %}
+          <tr>
+            <td>
+              <a href="/items/{{ item.id }}{{ suffixe }}">{{ item.titre }}</a>
+              {% if not item.disponible %}<span class="mention">Indisponible</span>{% endif %}
+            </td>
+            <td>{{ item.tarif_jour }} €</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% if resultat.tronque %}
+      <p class="limite">Seuls les {{ resultat.limite }} objets les plus récents sont affichés.</p>
+    {% endif %}
+  {% elif creneau %}
+    <p>Aucun objet libre sur ce créneau.</p>
+  {% elif mot_cle %}
+    <p>Aucun objet ne correspond à votre recherche.</p>
+  {% else %}
+    <p>Aucun objet pour le moment.</p>
+  {% endif %}
 {% endif %}
 {% endblock %}

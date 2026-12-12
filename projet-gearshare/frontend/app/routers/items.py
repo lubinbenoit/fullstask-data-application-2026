@@ -11,9 +11,32 @@ router = APIRouter()
 
 
 @router.get("/items", response_class=HTMLResponse)
-def list_items_page(request: Request, token: Token) -> HTMLResponse:
-    items = api_client.list_items(token)
-    return templates.TemplateResponse(request, "items/list.html", {"items": items})
+def list_items_page(
+    request: Request,
+    token: Token,
+    q: str | None = None,
+    date_debut: str | None = None,
+    date_fin: str | None = None,
+) -> HTMLResponse:
+    # Fiche recherche-creneau : le frontend transmet la saisie telle quelle, le backend
+    # la valide. Les valeurs sont réaffichées dans le formulaire (AC-01.8, AC-02.2).
+    valeurs = {"q": q or "", "date_debut": date_debut or "", "date_fin": date_fin or ""}
+    try:
+        resultat = api_client.list_items(
+            token, q=q or None, date_debut=date_debut or None, date_fin=date_fin or None,
+        )
+    except ApiError as exc:
+        if exc.status_code != 422:
+            raise
+        return templates.TemplateResponse(
+            request, "items/list.html",
+            {"erreurs": exc.messages(), "valeurs": valeurs, "resultat": None},
+            status_code=422,
+        )
+    return templates.TemplateResponse(request, "items/list.html", {
+        "erreurs": [], "valeurs": valeurs, "resultat": resultat,
+        "creneau": bool(date_debut and date_fin), "mot_cle": bool(q),
+    })
 
 @router.get("/items/new", response_class=HTMLResponse)   # AVANT /items/{item_id}
 def new_item_page(request: Request):
