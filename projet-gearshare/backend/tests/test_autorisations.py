@@ -4,6 +4,7 @@
 | Route                                  | Règle                                            |
 |----------------------------------------|--------------------------------------------------|
 | GET /items, GET /items/{id}            | Publiques                                        |
+| GET /items (identité facultative)      | Jeton valide : avec créneau, sans ses objets ; sans créneau, avec ses objets indisponibles. Jeton invalide = visiteur |
 | POST /items                            | Authentifié ; propriétaire = jeton               |
 | PUT, PATCH, DELETE /items/{id}         | Authentifié et propriétaire                      |
 | POST /reservations                     | Authentifié ; emprunteur = jeton ; pas son item  |

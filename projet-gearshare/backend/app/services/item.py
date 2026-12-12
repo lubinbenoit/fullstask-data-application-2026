@@ -67,8 +67,9 @@ class ItemService:
                    current_user_id: int | None = None) -> ItemListeRead:
         """Les objets disponibles, les plus récents d'abord, au plus LIMITE_LISTE_ITEMS.
 
-        Avec un créneau : seulement les objets sans réservation active qui le chevauche.
-        Sans créneau, un utilisateur identifié voit aussi ses propres objets indisponibles
+        Avec un créneau : seulement les objets sans réservation active qui le chevauche,
+        et pas ceux de l'utilisateur identifié, qui ne réserve pas son propre matériel
+        (AC-01.5). Sans créneau, un utilisateur identifié voit aussi ses propres objets indisponibles
         (AC-04.3), pour pouvoir les retrouver et les remettre en disponible.
         """
         creneau = self._valider_creneau(date_debut, date_fin)
@@ -76,6 +77,7 @@ class ItemService:
             limit=LIMITE_LISTE_ITEMS + 1, search=q, available_only=True,
             indisponibles_de=current_user_id if creneau is None else None,
             creneau=creneau,
+            exclure_owner_id=current_user_id if creneau is not None else None,
         )
         return ItemListeRead(
             items=[ItemRead.model_validate(item) for item in lignes[:LIMITE_LISTE_ITEMS]],
